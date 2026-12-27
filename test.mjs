@@ -88,3 +88,15 @@ assert.equal(manifest.hook_attributes.active,false)
 assert.equal(new URL(manifest.hook_attributes.url).protocol,'https:')
 assert.deepEqual(manifest.default_permissions,{contents:'write'})
 console.log('GitHub App registration form passed')
+
+vm.runInContext(fs.readFileSync('web/semester.js','utf8')+'\n'+`
+for(const g of Object.keys(baseCalendar.groups)){
+ const {events}=semesterView.layout(baseCalendar,g)
+ assert.equal(events.length,Object.values(baseCalendar.groups[g]).flat().length)
+ for(let i=0;i<events.length;i++){
+  const a=events[i]
+  for(const b of events.slice(i+1))if(a.day===b.day&&a.lane===b.lane)assert(a.start+a.len<=b.start)
+ }
+}
+`,browser)
+console.log('Shared timetable meeting counts and overlap layout passed')

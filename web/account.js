@@ -8,7 +8,7 @@ async function boot(local){
  try{
   const params=new URLSearchParams(location.search)
   if(!local&&typeof publisher!=='undefined'&&['admin','code','installation_id','error'].some(k=>params.has(k)))return publisher.open(params)
-  account=local||await gateway('session')
+  account=local||(params.has('schedule')?{readOnly:true,user:'schedule',name:'Schedule',records:[],calendar:await sharedCalendar()}:await gateway('session'))
   if(!account&&typeof setDemo==='function'){localForm();return}
   if(!account){gateActions.innerHTML=loginUI();return}
   if(!account.name){
@@ -21,12 +21,18 @@ async function boot(local){
    return
   }
   lastSaved=JSON.stringify(account.records)
-  await Promise.all(['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','dashboard'].map(filename=>new Promise((ok,fail)=>{
-   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js';document.body.append(script)
+  await Promise.all(['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','dashboard','semester'].map(filename=>new Promise((ok,fail)=>{
+   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js?v=21.0.0';document.body.append(script)
   })))
   accountName.textContent=account.admin?'Admin':'Advisor'
   accountName.title=account.name
-  if(account.publisher)publisher.mount()
+  if(account.readOnly){
+   document.body.classList.add('publicSchedule')
+   const area=document.getElementById('adminContent')
+   area.hidden=false
+   area.innerHTML='<div class="row heading between"><h1>Semester schedule</h1><a href="./">Open planner →</a></div><section></section>'
+   semesterView.viewer(area.querySelector('section'),currentCalendar,params.get('group'))
+  }else if(account.publisher)publisher.mount()
   else{loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()}
   document.body.classList.remove('waiting')
   gate.hidden=true

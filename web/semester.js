@@ -1,0 +1,158 @@
+// Display the administrator's schedule independently of any student's selections.
+const semesterView=(()=>{
+ const colors={L:['#e0f3ef','#00685e','#0f9985'],T:['#e7effe','#254d98','#4778d5'],B:['#f3eafd','#6b398f','#9956be']}
+ const numeric=(a,b)=>a.localeCompare(b,'en',{numeric:true})
+ const titleOf=k=>review[k]?.split(' • ')[0]||courses[codes.indexOf(k)]?.[1]||k
+ function layout(c,g){
+  const events=timeRows({[g]:c.groups[g]}).sort((a,b)=>a.day-b.day||a.start-b.start||b.len-a.len||numeric(a.code,b.code))
+  const days=calDays.map(()=>[])
+  for(const e of events){
+   const ends=days[e.day]
+   let lane=ends.findIndex(t=>t<=e.start)
+   if(lane===-1)lane=ends.length
+   ends[lane]=e.start+e.len
+   e.lane=lane
+  }
+  return {events,counts:days.map(d=>Math.max(1,d.length)),subjects:[...new Set(events.map(e=>e.code))].sort(numeric)}
+ }
+ function sheet(c,g,status){
+  const {events,counts,subjects}=layout(c,g)
+  const total=counts.reduce((a,b)=>a+b,0),rh=Math.max(65,Math.floor(522/total)),bottom=204+rh*total
+  const lines=Math.ceil(subjects.length/3),height=Math.max(990,bottom+116+lines*31)
+  const ink='#142f42',muted='#465e70',teal='#00786e'
+  let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 '+height+'" role="img" aria-label="'+esc(g+' weekly schedule')+'" font-family="Arial, sans-serif">'
+  const rect=(x,y,w,h,fill,r=0)=>out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>'
+  function txt(x,y,v,size=18,color=ink,weight=400,anchor='start',max=0){
+   const width=measure.measureText(String(v)).width*size/20
+   out+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" font-weight="'+weight+'" text-anchor="'+anchor+'"'+(max&&width*1.1>max?' textLength="'+max+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(v)+'</text>'
+  }
+  const measure=document.createElement('canvas').getContext('2d')
+  measure.font='bold 20px Arial'
+  rect(0,0,1400,height,'white')
+  rect(42,32,7,82,teal,3)
+  txt(68,53,'BUC   /   FACULTY OF ENGINEERING',17,teal,700)
+  txt(68,101,g,40,ink,700,'start',580)
+  txt(1358,55,termName(c),24,ink,700,'end')
+  txt(1358,95,status+'   /   '+(c.name||'Original BUC timetable'),18,muted,500,'end',650)
+  txt(42,143,subjects.length+' courses    ·    '+events.length+' meetings    ·    '+new Set(events.map(e=>e.day)).size+' days',18,muted)
+  Object.keys(colors).forEach((t,i)=>{rect(957+i*144,129,15,15,colors[t][2],4);txt(982+i*144,143,calTypes[t],17,ink,600)})
+  rect(42,163,1316,41,ink,7)
+  txt(91,190,'DAY',15,'white',700,'middle')
+  for(let i=0;i<8;i++)txt(218+i*152,190,periods[i]+' – '+periods[i+1],16,'white',600,'middle')
+  let y=204
+  counts.forEach((lanes,d)=>{
+   const h=rh*lanes
+   rect(42,y,1316,h,'#dbe5e9')
+   rect(43,y,98,h-1,'#edf3f7')
+   txt(92,y+h/2+6,calDays[d],19,ink,700,'middle')
+   for(let i=0;i<8;i++)rect(142+i*152,y,151,h-1,d%2?'#f7fafb':'#ffffff')
+   for(const e of events.filter(e=>e.day===d)){
+    const x=142+e.start*152,w=e.len*152,cy=y+e.lane*rh
+    const [bg,fg,edge]=colors[e.type]
+    rect(x+4,cy+4,w-9,rh-9,bg,7);rect(x+4,cy+8,4,rh-17,edge,2)
+    txt(x+w/2,cy+rh/2-3,e.code,19,fg,700,'middle',w-24)
+    txt(x+w/2,cy+rh/2+19,calTypes[e.type],16,fg,500,'middle')
+   }
+   y+=h
+  })
+  txt(42,bottom+35,'COURSE KEY',16,teal,700)
+  subjects.forEach((k,i)=>{
+   const x=42+i%3*444,yy=bottom+68+31*Math.floor(i/3)
+   txt(x,yy,k,16,ink,700,'start',92);txt(x+100,yy,titleOf(k)+(review[k]?' *':''),16,muted,400,'start',322)
+  })
+  rect(42,height-54,1316,1,'#cedde2')
+  const note=[g==='Online Courses'?'Online meetings are alternatives.':total>6?'Simultaneous meetings appear in separate rows.':'',subjects.some(k=>review[k])?'* Reference only. Verify with the department.':''].filter(Boolean).join(' ')
+  txt(42,height-22,note||'Weekly group schedule  ·  Times shown in Cairo local time',16,muted)
+  txt(1358,height-22,'BUC Academic Planner',16,teal,700,'end')
+  return {svg:out+'</svg>',height}
+ }
+ async function makePDF(c,names,status,progress){
+  const doc=await PDFLib.PDFDocument.create()
+  for(let i=0;i<names.length;i++){
+   progress(i+1,names.length)
+   const {svg,height}=sheet(c,names[i],status)
+   const img=new Image(),url=URL.createObjectURL(new Blob([svg.replace('<svg ','<svg width="2800" height="'+height*2+'" ')],{type:'image/svg+xml;charset=utf-8'}))
+   try{
+    img.src=url;await img.decode()
+    const canvas=document.createElement('canvas')
+    canvas.width=2800;canvas.height=2*height
+    canvas.getContext('2d').drawImage(img,0,0)
+    const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.92))
+    canvas.width=canvas.height=1
+    const picture=await doc.embedJpg(await blob.arrayBuffer())
+    const page=doc.addPage([842,595]),fit=picture.scaleToFit(842,595)
+    page.drawImage(picture,{x:(842-fit.width)/2,y:(595-fit.height)/2,...fit})
+    await doc.flush()
+   }finally{URL.revokeObjectURL(url)}
+  }
+  return new Blob([await doc.save()],{type:'application/pdf'})
+ }
+ const family=g=>g.startsWith('Freshmen')?'Freshmen':/^\d (CES|EEC) /.test(g)?g.slice(0,5):'Online & common'
+ function viewer(host,c,initial,status='Active'){
+  const all=Object.keys(c.groups).sort(numeric)
+  if(!all.length){host.textContent='No groups available.';return}
+  let group=all.includes(initial)?initial:all[0],choices=all
+  const options=arr=>arr.map(x=>'<option>'+esc(x)+'</option>').join('')
+  host.classList.add('semesterView')
+  host.innerHTML='<div class=svControls><label>Year & program<select class=svYear><option value="">All groups</option>'+options([...new Set(all.map(family))])+'</select></label><label>Group<select class=svGroup></select></label><div class=svFlip><button aria-label="Previous group">‹</button><button aria-label="Next group">›</button></div><div class=svActions><button class=svMode>List view</button><button class=svPreview>PDF preview</button><button class="primary svDownload">Download PDF</button></div></div><div class=svBody></div><div class=svEnd><span class=svCount></span><button class="plain svAll"></button></div><div class=svMessage role=status></div>'
+  const get=q=>host.querySelector(q),year=get('.svYear'),select=get('.svGroup'),body=get('.svBody'),mode=get('.svMode'),msg=get('.svMessage')
+  let list=matchMedia('(max-width:680px)').matches
+  function draw(){
+   group=select.value
+   const {events,subjects}=layout(c,group)
+   get('.svCount').textContent='Group '+(choices.indexOf(group)+1)+' of '+choices.length
+   get('.svAll').textContent='Download '+choices.length+' groups as one PDF'
+   get('.svAll').hidden=choices.length<2
+   mode.textContent=list?'Grid view':'List view'
+   body.innerHTML=list?'<div class=svList><h3>'+esc(group)+' · '+esc(termName(c))+'</h3>'+calDays.map((day,d)=>events.some(e=>e.day===d)?'<h4>'+day+'</h4>'+events.filter(e=>e.day===d).map(e=>'<div style="border-color:'+colors[e.type][2]+'"><b>'+periods[e.start]+' – '+periods[e.start+e.len]+'</b><span>'+esc(e.code)+' · '+calTypes[e.type]+'</span><small>'+esc(titleOf(e.code))+'</small></div>').join(''):'').join('')+'</div>':sheet(c,group,status).svg
+   const flags=subjects.map(k=>[k,review[k]||notes[k]||(k==='ELC369'&&group==='3 CES B'?'Lecture only • tutorial unconfirmed':'')]).filter(([,n])=>n)
+   if(flags.length)body.insertAdjacentHTML('beforeend','<div class=notice>'+flags.map(([k,n])=>esc(k+' · '+n)).join('<br>')+'</div>')
+   msg.textContent=''
+  }
+  function filter(){
+   choices=all.filter(g=>!year.value||family(g)===year.value)
+   select.innerHTML=options(choices);select.value=choices.includes(group)?group:choices[0];draw()
+  }
+  year.onchange=filter;select.onchange=draw;mode.onclick=()=>{list=!list;draw()}
+  get('.svFlip').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{select.selectedIndex=(select.selectedIndex+choices.length+(i?1:-1))%choices.length;draw()})
+  async function exportPDF(names,preview){
+   const win=preview?window.open('about:blank','_blank'):null
+   if(win)win.opener=null
+   const controls=host.querySelectorAll('button,select')
+   controls.forEach(b=>b.disabled=true)
+   try{
+    const blob=await makePDF(c,names,status,(i,n)=>{msg.textContent='Preparing PDF · '+i+' of '+n})
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(blob)
+    link.download='BUC-'+c.year+'-S'+c.semester+'-'+(names.length===1?names[0]:year.value||'All-groups')+'.pdf'
+    if(win)win.location.replace(link.href);else link.click()
+    msg.textContent=preview&&!win?'Popup blocked. PDF downloaded instead.':'PDF ready · '+names.length+' pages'
+    setTimeout(()=>URL.revokeObjectURL(link.href),120000)
+   }catch(e){if(win)win.close();msg.textContent='PDF creation failed. Try a single group or reload.'}
+   finally{controls.forEach(b=>b.disabled=false)}
+  }
+  get('.svPreview').onclick=()=>exportPDF([group],true)
+  get('.svDownload').onclick=()=>exportPDF([group],false)
+  get('.svAll').onclick=()=>exportPDF(choices,false)
+  filter()
+ }
+ function open(c=currentCalendar,group='',status='Active'){
+  const d=document.createElement('dialog')
+  d.className='semesterDialog'
+  d.innerHTML='<div class="row between"><h2>'+esc(status)+' · Semester schedule</h2><button autofocus>Close</button></div><section></section>'
+  document.body.append(d)
+  d.querySelector('button').onclick=()=>d.close()
+  d.onclose=()=>d.remove()
+  viewer(d.querySelector('section'),c,group,status)
+  d.showModal()
+ }
+ function draft(){
+  if(calInput.disabled||!draftRows.length||draftRows.some(rowProblem)||!calYear.value||!calYear.checkValidity()){
+   calError.textContent='Check the year and resolve any flagged meetings before previewing.';return
+  }
+  const groups={}
+  for(const r of draftRows)((groups[r.group]??={})[r.code]??=[]).push(''+r.day+r.start+r.len+r.type)
+  open({year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'New timetable',groups},scheduleGroup,'Draft')
+ }
+ return {open,viewer,draft,layout,sheet}
+})()

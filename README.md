@@ -28,4 +28,6 @@ After signing in with GitHub, choose **Plan students** or **Course planner**. Se
 
 ## Shared schedules
 
+[View the published timetable](https://magz2077.github.io/buc-academic-planner/web/?schedule=1). Choose a year and program, select a group and switch between grid and list views. Preview one PDF or download every group in the filter. The administrator can preview an edited timetable before saving it. The PDF reflects the schedule data and excludes student records.
+
 Only the administrator can publish schedules. Schedule names and contents are public. Check that they contain no student information before publishing. Refresh the planner after an update to load the latest schedule.

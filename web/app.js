@@ -202,8 +202,7 @@ function best(){
 }
 function timesText(arr){return arr.map(t=>{let a=decode(t);return ['Sat','Sun','Mon','Tue','Wed','Thu'][a.day]+' '+(8+a.start)+':30–'+(8+a.start+a.len)+':30 '+a.type}).join(' · ')}
 function directory(page=''){
- let keys=Object.keys(timetable);page=page||keys.find(k=>k===s?.home)||keys[0]
- modal(termName(currentCalendar),'<button onclick="manager()">Manage schedules</button><label>Timetable page<select onchange="directory(this.value)">'+keys.map(k=>'<option '+(k===page?'selected':'')+'>'+k+'</option>').join('')+'</select></label><p class=entrynote>When full groups conflict, the planner can take the lecture from another group while keeping tutorials and labs together. Online times are alternatives. Check flagged entries with the department.</p>'+Object.entries(timetable[page]).map(([k,t])=>'<div class=foot><b>'+ (review[k]||k+' · '+courses[codes.indexOf(k)][1])+'</b><small>'+timesText(t)+'</small>'+(review[k]||notes[k]||k==='ELC369'&&page==='3 CES B'?'<small style="color:#965408">'+(review[k]?'Reference only':notes[k]||'Lecture only • tutorial unconfirmed')+'</small>':'')+'</div>').join(''))
+ semesterView.open(currentCalendar,page||s?.home)
 }
 function allocation(){
  const report=groupReport(s,assigned)

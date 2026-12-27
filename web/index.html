@@ -53,30 +53,54 @@ dialog:has(.batch){width:min(94%,850px)}.batch .item{display:flex;align-items:ce
  <article class="guideIntro"><h2>Quick start</h2>
  <p>Set your advisor name and group, upload statements, review each timetable, then print the advising forms. Drafts are saved in this browser. Complete registration and approvals on the university website.</p>
  <div class="row"><button hidden id=replayTour class="primary" onclick="advisorTour.start()">Start guided tour</button><button data-go="uploadSettings">Upload defaults</button><button data-go="entry">Add student</button><button data-go="batchHome">Batch plans</button></div></article>
- <h2 class="guideLabel">Step by step</h2>
+ <div class="row"><label style="flex:1;min-width:0">Find a guide topic<input id="guideQuery" type="search" placeholder="Try 21 CH, LMS, ZIP or recovery" style="width:100%"></label><button id="clearGuide">Show all topics</button></div>
+ <p id="guideCount" role="status"></p>
  <details><summary>View or download the shared semester schedule</summary><p>Open Groups and choose your program and group. Switch between the grid and list, preview a PDF, or download the filtered groups as one PDF. A draft can be previewed in the schedule editor before publication. Shared group schedules contain no student grades or plans.</p></details>
  <article class="steps">
- <details open><summary>Review your dashboard and compare alternatives</summary><p>Open <b>Dashboard</b>. Select a count to see the students behind it. Search by name, ID or group, or use the filter for missing CGPAs, retakes and plans over 18 CH. Click a warning count to check the history or a group result to see the meetings.</p><p>Choose <b>Compare</b> for a student, or <b>Compare plans</b> above their timetable. Sort by preferred groups, class days, gaps or early starts. Expand Weekly meetings and review any moves outside preferences. Apply an option to save it to the current semester and its advising form. Manual choices remain fixed. Changing courses, group settings or generating a plan returns to automatic scheduling.</p></details>
- <details open><summary>Version 25 · Plan and review a semester</summary>
- <p>On Dashboard, filter by department, level, failed course, warning count or statement upload term. Choose <b>Review next student</b> to work through unfinished plans. Use Semester rollover to check the latest results and level before finalizing.</p>
- <p>Generate a balanced plan, maximize credits, prioritize graduation or reduce the load for recovery. Compare timetables before applying a change. LMS courses count toward credits and appear below the grid. They never reserve a time or require a campus group.</p>
- <p>With a CGPA of 3.00 or higher, select the 21 CH option. Submit the request through the university and record its outcome under <b>Approvals</b>. Plans above 18 CH require recorded approval before finalization.</p>
- <p>Course demand counts only plans in this profile. Verify seats and projected graduation dates with the university. Calendar exports repeat weekly, so adjust holidays after importing. Keep student ZIP files private.</p>
- <p>For a full backup include statements when prompted. Choosing records only leaves PDFs out. Restore deleted students through the Recycle bin.</p></details>
+ <details><summary>Review your dashboard and compare alternatives</summary><p>Open <b>Dashboard</b>. Select a count to see the students behind it. Search by name, ID or group, or use the filter for missing CGPAs, retakes and plans over 18 CH. Click a warning count to check the history or a group result to see the meetings.</p><p>Choose <b>Compare</b> for a student, or <b>Compare plans</b> above their timetable. Sort by preferred groups, class days, gaps or early starts. Expand Weekly meetings and review any moves outside preferences. Apply an option to save it to the current semester and its advising form. Manual choices remain fixed. Changing courses, group settings or generating a plan returns to automatic scheduling.</p></details>
+ <details><summary>Choose a planning mode and check the result</summary>
+ <p>Open a student and select <b>Generate plan</b>. For several students, open <b>Batch plans</b>, select the students and choose a mode or keep their individual modes. If the locked courses exceed the recovery ceiling, the planner keeps the original plan. Raise the ceiling or unlock a course under Timetable → Preferences &amp; locks.</p>
+ <ul><li><b>Balanced</b> gives priority to retakes and semester requirements.</li><li><b>Maximum credits</b> looks for the largest eligible credit load.</li><li><b>Graduation priority</b> considers courses that unlock later requirements and the projected finish date.</li><li><b>Academic recovery</b> lets you set a lighter workload while prioritizing retakes.</li></ul>
+ <p>Open <b>Overview → Why this plan?</b> to review selections. If hours are unused, check <b>Course planning → Course options</b>. The generator checks a limited number of combinations. Review alternatives when the search limit is reached.</p></details>
+ <details><summary>Request 21 CH and record approval</summary>
+ <p>Under the default rules, a student with a CGPA of exactly 3.00 qualifies. Select <b>21 CH</b> under Planning limit, then add courses or generate a plan. This changes the limit only.</p>
+ <ol><li>Submit the request through the university system.</li><li>Open <b>Overview → Approvals</b>, choose Submitted and save the decision.</li><li>After approval, choose Approved, enter the decision reference and select <b>Save decision</b>. If denied, reduce the plan to the normal limit.</li></ol>
+ <p>Overload plans require recorded approval before individual or batch finalization. Recheck approval after changing courses. Record separate department permissions here when a course requires one.</p></details>
+ <details><summary>Read the timetable and check online LMS electives</summary>
+ <p>Each row is a day. Read across the time columns to find lectures, sections and labs. Use <b>Timetable → Compare plans</b> to compare days, gaps and group changes. Choose Apply option to change the timetable.</p>
+ <p>Online electives count toward credit hours. They run on the LMS outside campus hours, appear below the weekly grid and create no group exception or calendar event. For example, 15 campus credits and 3 LMS credits use 18 CH while leaving campus attendance unchanged.</p></details>
+ <details><summary>Estimate recovery and graduation dates</summary>
+ <p>Open <b>Overview → Recovery planner</b>. Enter GPA-bearing hours including failed attempts, new graded hours including retakes, and expected semester GPA. Check only the retakes included in those hours. Choose the repeat rule from your bylaw. Replacement assumes zero points for the failed attempt.</p>
+ <p>Under <b>Academic progress → Graduation scenarios</b>, change the future CGPA, select a possible failure or model passing a course in summer. Compare remaining requirements and estimated terms. These estimates leave the saved transcript unchanged. Confirm future offerings with the department.</p></details>
+ <details><summary>Work through the review queue and check course demand</summary>
+ <p>Open <b>Dashboard</b>. Filter by department, level, warning count, failed course or statement term. The statement filter uses the term in which the PDF was attached. Sort by last modification to find recent edits.</p>
+ <p>Choose <b>Review next student</b> to open an unfinished plan. Continue from Overview. Use <b>Advising report</b> for a summary of the profile. <b>Course demand</b> includes drafts and finalized choices in this profile only. Confirm actual seats in the university system.</p></details>
+ <details><summary>Start a new semester and find earlier statements</summary>
+ <p>After a schedule change, open <b>Dashboard → Semester rollover</b>. Select the student and verify the level, CGPA and results. Update the PDF if needed, then choose <b>Confirm semester details</b> when prompted. Levels do not advance automatically.</p>
+ <p>Open <b>Documents → Semester history</b> for earlier term plans and saved statements. Use <b>Plan history</b> for versions of the current plan.</p></details>
+ <details><summary>Download a student ZIP or import a calendar</summary>
+ <p>Open <b>Documents → Student package &amp; calendar</b>. Select the weekly PDF, advising form, remaining requirements, warnings or calendar. Choose English or Arabic instructions. Verify the student ID before sharing. The ZIP is unencrypted and the advising form contains academic information.</p>
+ <p>For an ICS calendar, enter the first and last class dates and choose <b>Calendar only</b> or include it in the ZIP. Import the file into your calendar once. Campus meetings repeat weekly in Cairo time. Adjust for holidays and remove older copies after timetable changes.</p></details>
+ <details><summary>Back up PDFs and restore deleted students</summary>
+ <p>On Dashboard, choose <b>Encrypted backup</b> and include PDFs to preserve current and archived statements. A records-only backup omits attachments. Use <b>Check backup</b> to verify the file. Keep the password separately.</p>
+ <p>Use <b>Dashboard → Recycle bin → Restore</b> for deleted students. Resolve duplicate IDs first. The bin is excluded from backups. Permanent deletion removes the record and its attachments from this profile.</p></details>
+ <details><summary>Admin · Set eligibility rules and group capacities</summary>
+ <p>Open <b>Admin → Advanced eligibility</b>. Select the course and enter required passes, alternative passes, corequisites, equivalents or minimum hours, level and CGPA. Check department permission if needed. Review the course map before publishing. Rule changes can require another review of saved plans.</p>
+ <p>Open <b>Group capacities</b> for the active schedule, set limits for the relevant meetings and publish. Advisors can compare their local plans with these limits in Course demand. This does not reserve seats.</p></details>
  <details><summary>Advisor accounts and warnings</summary><p>Create a local profile with a unique password. Open Advisor to lock it or download an encrypted backup. To move devices, choose Restore backup and enter the original password. Sign in with GitHub as the owner to use Admin for schedules and Course planner for students. Open Admin · Magz2077 to import or export encrypted backups. Refresh after a schedule change.</p><p>Click <b>Warnings</b> on a student profile to review the cumulative GPA at the end of each term. A Fall or Spring below 2.40 adds a warning. A Summer below 2.40 leaves the count unchanged. A term at or above 2.40, including Summer, resets it to zero. Verify every term before printing.</p></details><details><summary>Administrator · Set up a new semester or correct the timetable</summary><p><b>Import a prepared schedule</b> — Send your timetable PDFs to ChatGPT with the academic year and semester. Include a file from <b>Schedules → Export active schedule</b> as a format example in a new chat. Ask for one BUC-Schedule-v1 JSON file. The export contains groups and meetings only.</p><p>Choose <b>Schedules → Import schedule file (.json)</b>. Check the year, semester and groups, then choose <b>Save as new schedule → Use schedule</b>. Existing plans remain available when you switch back.</p><p><b>Direct PDF upload or manual entry</b> — Open <b>Schedules → New schedule</b>. Enter the starting year and semester. Select the department, Freshmen, Common and Online timetable PDFs together. Use text-based BUC timetable grids with Saturday through Thursday and hourly slots from 8:30 to 16:30. Other layouts need manual entry.</p><p>Use <b>Review unresolved meetings</b> to resolve missing codes or meeting types. Compare the imported times with <b>View PDF</b>. Choose a group and use <b>Edit</b>, <b>Remove</b>, <b>Add meeting</b> or <b>New group</b>. For a correction to an existing schedule, start with <b>Edit active schedule</b>.</p><p>Choose <b>Save as new schedule</b>, then <b>Use schedule</b>. Your original timetable and plans remain available. Check each student's level and results for the new semester. Changing student history affects the shared student record.</p><button data-go="manager">Manage schedules</button></details>
- <details open><summary>Set your advisor name and preferred group</summary>
+ <details><summary>Set your advisor name and preferred group</summary>
  <p>Open <b>Upload defaults</b>, enter the name you want printed on the forms, choose the group assigned to you by the university and click <b>Save defaults</b>. New PDF uploads use these settings.</p>
  <p>For students already saved, open <b>Batch plans</b>. Tick their names or choose <b>Select all visible</b>, then <b>Apply saved defaults</b>. Review the changes and click <b>Apply changes</b>. Clear filters first if you want everyone. A group from a different department won’t replace an existing preference.</p></details>
  <details><summary>Add one student or upload a batch</summary>
  <p>For a student’s weekly schedule, choose <b>Course planner → Timetable → Download PDF</b>. Preview shows the student name, ID, credit hours and the exact group for each meeting. The academic advising form is separate.</p>
  <p><b>One student</b> — Choose <b>Add student</b>. Upload a text-based BUC statement or enter the details manually. Check the ID, department, level, CGPA, passed hours, advisor, group and course history. Mark passed and failed courses, then click <b>Save and plan</b>.</p>
  <p><b>Several students</b> — Open <b>Batch plans → Upload statements</b> and select one PDF per student. Check each record using <b>Review</b>. Resolve warnings and tick the students to include, then choose <b>Save and generate</b>.</p>
- <p><b>Check the original PDF</b> — Choose <b>View PDF</b> during review, on the student profile or in Batch plans. PDFs are kept in this browser when you save a record. For older records choose <b>Attach PDF</b> once and select the matching statement. Deleting the student also removes the saved PDF.</p>
-<p>Scanned statements may require manual entry. If an ID is already saved, open the existing record from <b>Students</b>. Saving through <b>Edit record</b> rebuilds the plan and resets manual groups and the credit limit.</p></details>
- <details><summary>Version 24 · Student tools and course maps</summary>
+ <p><b>Check the original PDF</b> — Choose <b>View PDF</b> during review, on the student profile or in Batch plans. PDFs are kept in this browser when you save a record. For older records choose <b>Attach PDF</b> once and select the matching statement. Deleted students and their PDFs move to the Recycle bin.</p>
+<p>Scanned statements may require manual entry. If an ID is already saved, open the existing record from <b>Students</b>. After saving through <b>Edit record</b>, verify the selected courses, manual groups and credit limit.</p></details>
+ <details><summary>Student tools and course maps</summary>
  <p>Use Previous and Next to move between students. Overview includes private notes. Course planning shows credit limits and reasons for blocked courses. Timetable includes group selection, locks, alternatives and weekly PDF downloads.</p>
  <p>Academic progress shows elective slots and the GPA simulator. Use GPA-bearing hours from the transcript. Estimates assume no grade replacements.</p>
- <p>Documents → Update from PDF compares a new statement against the saved ID. Review unclear grades and any missing passes. Confirmation replaces the attachment and creates a new draft. The old plan remains in Plan history. Store original PDFs separately.</p>
+ <p>Documents → Update from PDF compares a new statement against the saved ID. Review unclear grades and any missing passes. Confirmation archives the earlier PDF and creates a new draft. The old plan remains in Plan history. Store original PDFs separately.</p>
  <p>In Batch plans, select students and choose Timetables ZIP, Packages ZIP or Finalize selected. Review changes and overload requests individually. Use Check backup in Dashboard to verify a downloaded backup without overwriting records.</p>
  <p>Admin → Edit course map lets the owner select a department, move or remove requirements and create courses. Publishing updates all profiles on reload. Add meetings in Schedules. Project eligibility follows the percentage in Rules &amp; announcements.</p></details>
  <details><summary>Plan, review and finalize a semester</summary>
@@ -97,7 +121,7 @@ dialog:has(.batch){width:min(94%,850px)}.batch .item{display:flex;align-items:ce
  <button data-go="directory">Browse group schedules</button></details>
  <details><summary>Find students outside their preferred group</summary>
  <p>In <b>Batch plans → Preferred group check</b>, choose <b>Outside preferred group</b> for all exceptions or <b>Time conflicts</b> for overlaps. Expand a student to compare the preferred meeting, the course blocking it and the alternative time. For one student, open <b>Group details</b> below the timetable.</p>
- <p><b>Example</b> — If ELC151 meets Saturday 12:30–14:30 in CES B1 and HUMx16 meets 11:30–13:30, the lectures overlap for an hour. Moving only the ELC151 lecture to B6 can resolve it. The report shows the overlap you avoided.</p>
+ <p><b>Example</b> — If a campus lecture overlaps a retake lab, try a different lecture group and keep the existing section and lab. An LMS elective never causes this conflict.</p>
  <p>Manual choices and courses unavailable in the preferred group have separate filters. Students without a preferred group need one before the planner can compare meetings.</p>
  <button data-go="batchHome">Open batch plans</button></details>
  <details><summary>Print one form or create a combined PDF</summary>
@@ -111,6 +135,24 @@ dialog:has(.batch){width:min(94%,850px)}.batch .item{display:flex;align-items:ce
  </article>
 </section>
 <script>
+{
+ const topics=[...document.querySelectorAll('#guide details')]
+ const query=document.getElementById('guideQuery')
+ function filterGuide(){
+  const words=query.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  let count=0
+  for(const item of topics){
+   const text=item.textContent.toLowerCase()
+   item.hidden=!words.every(word=>text.includes(word))
+   if(!item.hidden)count++
+   item.open=!!words.length&&!item.hidden
+  }
+  document.getElementById('guideCount').textContent=count?count+' guide topics':'No matching topics. Try a shorter search.'
+ }
+ query.oninput=filterGuide
+ document.getElementById('clearGuide').onclick=()=>{query.value='';filterGuide();query.focus()}
+ filterGuide()
+}
 function showGuide(open,dash=false,owner=false){
  document.getElementById('adminContent').hidden=!owner
  document.getElementById('overview').hidden=!dash
@@ -150,6 +192,6 @@ document.getElementById('guide').addEventListener('click',e=>{
   <div class="row"><button class="plain tourSkip">Skip tour</button><button class="tourBack">Back</button><button class="primary tourNext">Next</button></div>
  </article>
 </dialog>
-<script src="tour.js?v=25"></script>
+<script src="tour.js?v=25.0.1"></script>
 <dialog id=dlg></dialog>
-<section id="paper"></section><script src="admin.js?v=25.0.0"></script><script src="local.js?v=25.0.0"></script><script src="gateway.js?v=25"></script><script src="ui.js?v=25"></script><script src="account.js?v=25.0.0"></script></body></html>
+<section id="paper"></section><script src="admin.js?v=25.0.1"></script><script src="local.js?v=25.0.1"></script><script src="gateway.js?v=25"></script><script src="ui.js?v=25"></script><script src="account.js?v=25.0.1"></script></body></html>

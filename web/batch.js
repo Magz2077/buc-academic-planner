@@ -93,7 +93,7 @@ function batchHome(){
  const cache=new Map()
  const reports=data.map(a=>{
   if(filterTA&&a.ta!==filterTA||filterGroup&&a.home!==filterGroup&&a.retake!==filterGroup)return null
-  const key=JSON.stringify([a.d,a.level,a.home,a.retake,a.f,a.plan,a.pins,a.variant])
+  const key=JSON.stringify([a.d,a.level,a.home,a.retake,a.f,a.plan,a.pins,a.avoidGroups,a.variant])
   if(!cache.has(key))cache.set(key,groupReport(a))
   return cache.get(key)
  })
@@ -131,8 +131,17 @@ function applyPreference(){if(chosen().some(a=>!editable(a)))return;
 }
 function regenerateBatch(){if(chosen().some(a=>!editable(a)))return;
  if(chosen().some(a=>a.plan?.length)&&!confirm('Replace selected course plans? Manually fixed groups will be kept.'))return
- for(let a of chosen()){if(batchMode25.value)a.mode=batchMode25.value;delete a.variant;a.plan=asStudent(a,best);asStudent(a,optimize)}
+ const skipped=[]
+ for(const a of chosen()){
+  const draft={...a,mode:batchMode25.value||a.mode,variant:null}
+  const plan=asStudent(draft,best)
+  if(!plan.length){skipped.push(a.id);continue}
+  draft.plan=plan
+  asStudent(draft,optimize)
+  Object.assign(a,draft)
+ }
  render();batchHome()
+ if(skipped.length)alert('Existing plans kept for '+skipped.join(', ')+'. Check course locks, excluded groups and workload.')
 }
 function exportSetup(){
  let list=chosen()

@@ -253,10 +253,15 @@ assert.equal(planApproval({...a25,g:3.1}),'Pending')
 const key25=codes[online25[0]]
 assert(impact({lms:[key25]},{groups:{}}).includes(key25))
 assert(!impact({lms:[key25]},currentCalendar).length)
+const locked25=a25.plan.find(i=>!sol25[i].online&&courses[i][7]>1)
+const pinned25={...a25,mode:'recovery',recoveryLoad:1,pins:{[locked25]:[partKey(sol25[locked25],true),partKey(sol25[locked25],false)]}}
+assert.equal(asStudent(pinned25,best).length,0)
+pinned25.recoveryLoad=courses[locked25][7]
+assert.deepEqual(asStudent(pinned25,best),[locked25])
 settings.advanced={ELC141:{any:['BAS011','ELC151'],co:['ELC151'],hours:36}}
 assert.equal(ruleProblem('ELC141',a25),'')
 assert(ruleProblem('ELC141',{...a25,hours:35}))
 assert(ruleProblem('ELC141',{...a25,pass:['BAS022']}))
 assert(asStudent(a25,()=>bundled(codes.indexOf('ELC141'),[])).includes(codes.indexOf('ELC151')))
 `,browser)
-console.log('Version 25 LMS exclusions, approvals, schedule impact, alternative prerequisites and corequisites passed')
+console.log('Version 25 LMS exclusions, recovery workload locks, approvals, schedule impact, alternative prerequisites and corequisites passed')

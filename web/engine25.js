@@ -107,7 +107,7 @@ function generate25(){
   e.preventDefault()
   const f=new FormData(e.target),a={...s,mode:f.get('mode'),recoveryLoad:+f.get('load'),avoidGroups:f.getAll('avoid'),variant:null}
   a.plan=asStudent(a,best)
-  if(!a.plan.length)return alert('No eligible combination found. Adjust groups or workload.')
+  if(!a.plan.length)return alert('No eligible combination found. Check course locks, excluded groups and workload. The existing plan was kept.')
   if(s.plan.some(i=>s.pins?.[i]&&!a.plan.includes(i)))return alert('Review locked courses or workload first.')
   Object.assign(s,a);optimize();dlg.close();studentPage='overview';render()
  }
@@ -115,7 +115,7 @@ function generate25(){
 function search25(){
  const mode=s.mode||'balanced',cap=mode==='recovery'?Math.min(limit(),s.recoveryLoad||policy.low):limit()
  let fixed=[]
- for(const i of s.plan||[])if(s.pins?.[i]&&!fixed.includes(i)){const r=addBundle(i,fixed);if(!r.why)fixed=r.next}
+ for(const i of s.plan||[])if(s.pins?.[i]&&!fixed.includes(i)){const r=addBundle(i,fixed);if(r.why||sum(r.next)>cap)return [];fixed=r.next}
  const list=available().filter(i=>!fixed.includes(i)&&opts(i).length&&!academicIssue(i,fixed)).sort(priority)
  const scores=new Map(list.map(i=>[i,unlockCount(codes[i])*100+Math.max(0,20-(termOf(i)||99))]))
  let visits=0,leaders=[],rank=null

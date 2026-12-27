@@ -3,11 +3,14 @@ const advisorTour=(()=>{
   ['#plannerTab','Welcome to BUC Planner','This is where you plan a student’s semester. Follow the highlighted buttons to learn the steps. You can skip the tour and replay it from How to use.'],
   ['#defaultsBtn','Set your group once','Open Upload defaults and enter your name, preferred semester group and retake group. The planner uses these preferences for new uploads.'],
   ['#addBtn','Add your first student','Enter the student’s details or upload a statement PDF. Check the CGPA, level, passed courses and retakes before choosing Save and plan.'],
-  ['#gen','Build a timetable','Generate a plan, then review the selected courses and credit limit. Open Timetable and use Choose groups to set groups manually or Compare plans to see other conflict-free options.'],
-  ['#dashboardTab','Find students who need help','Open Dashboard and select a count to see students with warnings, incomplete plans or group conflicts. Choose Open to review a student.'],
-  ['#printBtn','Check the advising form','Once a student has courses, use Print plan to review the weekly timetable and group assignments. Save the form as a PDF or print it.'],
-  ['#batchBtn','Plan for a whole group','Use Batch plans to upload several statements, apply your defaults to existing students and export timetable ZIPs or print selected forms together.'],
-  ['#accountName','Protect your work','Your plans stay in this browser. Open Advisor to download an encrypted backup or lock your profile. Keep the original PDFs separately.']
+  ['#gen','Choose a planning mode','Try Balanced, Maximum credits, Graduation priority or Academic recovery. Review the selected courses under Overview → Why this plan?'],
+  ['#plannerTab','Review the timetable','Open Timetable to compare alternatives and choose groups. LMS electives count toward credits and stay outside the campus grid.'],
+  ['#plannerTab','Record decisions','Eligible students can select 21 CH. Submit requests through the university. Record decisions and approval references in Overview → Approvals before finalizing an overload.'],
+  ['#dashboardTab','Review your students','Filter by level, warnings or failed courses. Review next student opens an unfinished plan. Course demand counts plans in this profile.'],
+  ['#plannerTab','Check recovery and graduation','Open Recovery planner on Overview or Graduation scenarios under Academic progress to test assumptions without changing grades.'],
+  ['#printBtn','Print or share','Print plan previews the advising form. Under Documents, Student package & calendar creates a ZIP or calendar. Verify the ID before sharing.'],
+  ['#batchBtn','Work with a group','Select draft plans to generate together. Review individual approvals and conflicts before finalizing or exporting forms.'],
+  ['#accountName','Protect your work','Back up the profile with PDFs before switching devices. Use Dashboard → Recycle bin to restore a deleted record. Sample plans last only in this tab.']
  ]
  const panel=document.getElementById('advisorTour')
  const find=q=>panel.querySelector(q)
@@ -46,7 +49,7 @@ const advisorTour=(()=>{
   document.querySelector('#plannerTab').focus({preventScroll:true})
  }
  function start(auto=false){
-  if(panel.open||!account?.local)return
+  if(panel.open||!account)return
   marker='bucTour1:'+account.user
   if(auto)try{if(localStorage.getItem(marker))return}catch{}
   showGuide(false)

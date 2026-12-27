@@ -64,3 +64,27 @@ for(const j of s.plan){
 }
 `,browser)
 console.log('Dashboard, pinned alternatives, overlaps and printed groups passed')
+
+// Exercise the actual registration form without submitting a live app or exposing credentials.
+const registerButton={},adminPanel={querySelector:()=>registerButton}
+let submitted
+const setupPage=vm.createContext({
+ crypto,TextEncoder,btoa,URLSearchParams,history:{replaceState(){}},sessionStorage:{setItem(){}},
+ gateTitle:{},gateMsg:{},gate:{querySelector:()=>({})},gateActions:{querySelector:()=>adminPanel},
+ fetch:async()=>Response.json({setup:true}),
+ document:{createElement:()=>({append(field){this.field=field},submit(){submitted=this}}),body:{append(){}}}
+})
+await vm.runInContext(fs.readFileSync('web/admin.js','utf8')+'\npublisher.open(new URLSearchParams("admin=1"))',setupPage)
+registerButton.onclick()
+assert.equal(submitted.method,'POST')
+assert.match(submitted.action,/^https:\/\/github\.com\/settings\/apps\/new\?state=[\w-]{43}$/)
+assert.equal(submitted.field.name,'manifest')
+const manifest=JSON.parse(submitted.field.value)
+assert.equal(manifest.url,'https://magz2077.github.io/buc-academic-planner/web/')
+assert.equal(manifest.redirect_url,manifest.url)
+assert.deepEqual(manifest.callback_urls,[manifest.url])
+assert.equal(manifest.public,false)
+assert.equal(manifest.hook_attributes.active,false)
+assert.equal(new URL(manifest.hook_attributes.url).protocol,'https:')
+assert.deepEqual(manifest.default_permissions,{contents:'write'})
+console.log('GitHub App registration form passed')

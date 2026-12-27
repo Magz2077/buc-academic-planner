@@ -33,7 +33,7 @@ const publisher=(()=>{
   form.action='https://github.com/settings/apps/new?state='+flow.state
   const input=document.createElement('input')
   input.type='hidden';input.name='manifest'
-  input.value=JSON.stringify({name:'BUC Planner Magz2077',url:home,redirect_url:home,callback_urls:[home],setup_url:home+'?admin=installed',public:false,hook_attributes:{active:false},default_permissions:{contents:'write'},default_events:[],request_oauth_on_install:false})
+  input.value=JSON.stringify({name:'BUC Planner Magz2077',url:home,redirect_url:home,callback_urls:[home],setup_url:home+'?admin=installed',public:false,hook_attributes:{url:endpoint+'/webhook',active:false},default_permissions:{contents:'write'},default_events:[],request_oauth_on_install:false})
   form.append(input);document.body.append(form);form.submit()
  }
  async function authorize(client){
@@ -76,7 +76,7 @@ const publisher=(()=>{
    }
    const config=await exchange({action:'config'})
    if(config.setup){
-    panel.innerHTML='<p><b>One-time setup</b></p><p>Sign in as Magz2077 on GitHub and create the private app. Install it only on <b>buc-academic-planner</b>. GitHub requires Contents read and write permission to publish schedules.</p><button class="primary">Set up with GitHub</button>'
+    panel.innerHTML='<p><b>One-time setup</b></p><p>First <a href="https://github.com/settings/apps" target="_blank" rel="noopener noreferrer">check your GitHub sign-in</a> in a new tab. Return here as Magz2077 and create the private app. Install it only on <b>buc-academic-planner</b>. GitHub requires Contents read and write permission to publish schedules.</p><button class="primary">Set up with GitHub</button>'
     panel.querySelector('button').onclick=register
    }else{
     slug=config.slug

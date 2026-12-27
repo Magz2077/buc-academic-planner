@@ -4,6 +4,8 @@
 
 ## Advisor profiles
 
+The guided tour opens on first use for each local profile. Use Back, Next or Skip tour. Select How to use → Start guided tour to replay it.
+
 The full planner runs on GitHub Pages. Choose Create profile and use a unique local password of at least 12 characters. Use a trusted browser and follow university data handling rules. Student records and statement PDFs are encrypted locally with Web Crypto (PBKDF2-SHA256, 600,000 iterations, random salt and AES-GCM). Upload defaults such as advisor name and group stay in browser preferences. Use Advisor → Lock profile when finished and close any other open tabs.
 
 Use Advisor → Download encrypted backup regularly. Restore backup opens the records and plans under an unused profile name using the original password. Keep PDFs separately. Site data removal, browser storage eviction and private browsing may erase local records. Passwords cannot be recovered. The earlier hosted app uses a separate database. Its records do not sync with this edition.

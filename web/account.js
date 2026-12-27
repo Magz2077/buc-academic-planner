@@ -27,6 +27,7 @@ async function boot(local){
   loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()
   document.body.classList.remove('waiting')
   gate.hidden=true
+  if(account.local){document.getElementById("replayTour").hidden=false;advisorTour.start(true)}
   if(account.admin&&localStorage.getItem('bucRecords2')&&!account.rev)profilePanel()
  }catch(e){gateMsg.textContent=e.message}
 }

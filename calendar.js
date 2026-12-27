@@ -61,7 +61,7 @@ function timeRows(groups){
 }
 function manager(){
  const versions=[[fallID,baseCalendar],...Object.entries(schoolTerms)]
- modal('Semester schedules','<div class=batch><p class=entrynote>Saved in this browser. Each schedule has its own draft plans. Student records and course histories are shared across terms.</p><div class=row><button class=primary onclick="editSchedule(false)">New schedule</button><button onclick="editSchedule(true)">Edit active schedule</button><button onclick="directory()">Browse groups</button></div>'+versions.map(([key,c])=>'<div class=item><div><b>'+termName(c)+'</b><small>'+esc(c.name||'Original BUC timetable')+' · '+Object.keys(c.groups).length+' groups</small></div>'+(key===activeID?'<span class=tag>Active</span>':'<button onclick="switchTerm(\''+key+'\')">Use schedule</button>')+'</div>').join('')+'<output class=danger></output></div>')
+ modal('Semester schedules','<div class=batch><p class=entrynote>Saved in this browser. Each schedule has its own draft plans. Student records and course histories are shared across terms.</p><label>Import schedule file (.json)<input type=file accept=".json,application/json" onchange="importTimetable(this)"></label><p class=entrynote>Use a formatted timetable from ChatGPT or an exported planner schedule. Review it before saving. Only timetable data is transferred.</p><div class=row><button class=primary onclick="editSchedule(false)">New schedule</button><button onclick="exportTimetable()">Export active schedule</button><button onclick="editSchedule(true)">Edit active schedule</button><button onclick="directory()">Browse groups</button></div>'+versions.map(([key,c])=>'<div class=item><div><b>'+termName(c)+'</b><small>'+esc(c.name||'Original BUC timetable')+' · '+Object.keys(c.groups).length+' groups</small></div>'+(key===activeID?'<span class=tag>Active</span>':'<button onclick="switchTerm(\''+key+'\')">Use schedule</button>')+'</div>').join('')+'<output class=danger></output></div>')
  dlg.scrollTop=0
 }
 function editSchedule(copy){
@@ -173,4 +173,58 @@ function loadTermPlans(){
   if(!a.plan)a.plan=asStudent(a,best)
  }
  render()
+}
+
+const scheduleFormat='BUC-Schedule-v1'
+const periods=Array.from({length:9},(_,i)=>String(i+8).padStart(2,'0')+':30')
+function schedulePackage(c){
+ return {format:scheduleFormat,year:c.year,semester:c.semester,name:c.name||'BUC timetable',meetings:timeRows(c.groups).map(r=>({
+  group:r.group,course:r.code,type:calTypes[r.type],day:calDays[r.day],start:periods[r.start],end:periods[r.start+r.len]
+ }))}
+}
+function exportTimetable(){
+ const c=currentCalendar
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(schedulePackage(c),null,2)],{type:'application/json'}))
+ link.download='BUC_Schedule_'+c.year+'_'+(+c.year+1)+'_S'+c.semester+'.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function decodeSchedule(text){
+ let c
+ try{c=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('Choose a valid JSON schedule file.')}
+ if(c?.format!==scheduleFormat||![1,2].includes(c.semester)||!Number.isInteger(c.year)||c.year<2000||c.year>2100||typeof c.name!=='string'||c.name.length>60||!Array.isArray(c.meetings)||!c.meetings.length||c.meetings.length>5000)throw Error('Expected a BUC-Schedule-v1 file with a name, starting year, semester and 1–5,000 meetings.')
+ const seen=new Set(),busy=new Map()
+ const rows=c.meetings.map((m,i)=>{
+  const fail=reason=>{throw Error('Meeting '+(i+1)+' · '+reason)}
+  if(!m||typeof m.group!=='string'||!groupPattern.test(m.group))fail('Invalid group')
+  if(typeof m.course!=='string'||!codes.includes(m.course)&&!Object.hasOwn(review,m.course))fail('Unknown course code')
+  const type=Object.keys(calTypes).find(k=>calTypes[k]===m.type)
+  if(!type)fail('Expected Lecture, Section or Lab')
+  const day=calDays.indexOf(m.day),start=periods.indexOf(m.start),end=periods.indexOf(m.end)
+  if(day<0||start<0||end<=start)fail('Check the day and time range')
+  const key=[m.group,m.course,day].join('|'),slot=key+'|'+start+'|'+end
+  const bits=((1<<(end-start))-1)<<start
+  if(seen.has(slot)||m.group!=='Online Courses'&&(busy.get(key)&bits))fail('Duplicate or overlapping meeting for this course')
+  seen.add(slot);busy.set(key,(busy.get(key)||0)|bits)
+  return {group:m.group,code:m.course,type,day,start,len:end-start}
+ })
+ return {year:c.year,semester:c.semester,name:c.name,rows}
+}
+async function importTimetable(input){
+ const file=input.files[0]
+ if(!file)return
+ const msg=dlg.querySelector('output')
+ input.disabled=true
+ try{
+  if(file.size>3000000)throw Error('Schedule file exceeds 3 MB.')
+  const c=decodeSchedule(await file.text())
+  if(!input.isConnected||!dlg.open)return
+  editSchedule(false)
+  calYear.value=c.year;calSemester.value=c.semester;calName.value=c.name
+  draftRows=c.rows;scheduleGroup=draftRows[0].group
+  importLog.textContent='Imported '+file.name+' · '+termName(c)+'. Review the groups below before saving.'
+  scheduleBody()
+ }catch(e){msg.textContent=e.message}
+ finally{input.value='';input.disabled=false}
 }

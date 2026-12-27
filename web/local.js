@@ -96,6 +96,9 @@ function downloadBackup(salt,body){
  link.href=URL.createObjectURL(new Blob(['BUC1',salt,body]))
  link.download='Advisor-'+new Date().toISOString().slice(0,10)+'.buc'
  link.click()
+ localStorage.setItem('lastBackup:'+account.user,String(Date.now()))
+ if(!document.getElementById('overview').hidden)openDashboard()
+ if(s&&studentPage==='docs')mountBackupLine()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 function localPanel(){

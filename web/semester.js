@@ -205,5 +205,5 @@ const semesterView=(()=>{
   d.onclose=()=>d.remove()
   document.body.append(d);d.showModal()
  }
- return {open,viewer,draft,layout,sheet,studentPlan,studentPreview,studentPDF}
+ return {open,viewer,draft,layout,sheet,makePDF,studentPlan,studentPreview,studentPDF}
 })()

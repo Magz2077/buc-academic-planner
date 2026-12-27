@@ -51,8 +51,8 @@ function checkRules(a){
 }
 function adminRules(){
  if(!account.publisher)return
- const fields={threshold:'Standard load CGPA',low:'Reduced CH',normal:'Standard CH',qualify:'Overload CGPA',extra:'Requested CH',warning:'Warning CGPA'}
- modal('Rules & announcements','<form id=rulesForm class=batch><p>These settings are public and apply to all advisors on their next load. Keep student information private.</p><label>Announcement<textarea name=notice maxlength=800 rows=3>'+esc(settings.announcement||'')+'</textarea></label><div class=fields>'+Object.entries(fields).map(([k,label])=>'<label>'+label+'<input type=number required name="'+k+'" value="'+policy[k]+'" '+(label.includes('CGPA')?'min=0 max=4 step=0.01':'min=1 max=40')+'></label>').join('')+'</div><label><input type=checkbox name=summer '+(policy.summerReset?'checked':'')+'>Summer recovery clears warnings</label><details><summary>Course credits and prerequisites</summary>'+courses.map(([k,title,req,,,,,ch],i)=>'<label class=ruleLine><b>'+k+' · '+esc(title)+'</b><input aria-label="Credit hours" type=number min=0 max=12 required name=h'+i+' value="'+ch+'"><input aria-label="Prerequisite" name=r'+i+' placeholder="No prerequisite" list=courseCodes value="'+esc(req||'')+'"></label>').join('')+'<datalist id=courseCodes>'+codes.map(k=>'<option value="'+k+'">').join('')+'</datalist></details><p role=alert class=danger></p><button class=primary>Publish settings</button></form>')
+ const fields={projectPct:'Project minimum (%)',threshold:'Standard load CGPA',low:'Reduced CH',normal:'Standard CH',qualify:'Overload CGPA',extra:'Requested CH',warning:'Warning CGPA'}
+ modal('Rules & announcements','<form id=rulesForm class=batch><p>These settings are public and apply to all advisors on their next load. Keep student information private.</p><label>Announcement<textarea name=notice maxlength=800 rows=3>'+esc(settings.announcement||'')+'</textarea></label><div class=fields>'+Object.entries(fields).map(([k,label])=>'<label>'+label+'<input type=number required name="'+k+'" value="'+policy[k]+'" '+(k==='projectPct'?'min=0 max=100':label.includes('CGPA')?'min=0 max=4 step=0.01':'min=1 max=40')+'></label>').join('')+'</div><label><input type=checkbox name=summer '+(policy.summerReset?'checked':'')+'>Summer recovery clears warnings</label><details><summary>Course credits and prerequisites</summary>'+courses.map(([k,title,req,,,,,ch],i)=>'<label class=ruleLine><b>'+k+' · '+esc(title)+'</b><input aria-label="Credit hours" type=number min=0 max=12 required name=h'+i+' value="'+ch+'"><input aria-label="Prerequisite" name=r'+i+' placeholder="No prerequisite" list=courseCodes value="'+esc(req||'')+'"></label>').join('')+'<datalist id=courseCodes>'+codes.map(k=>'<option value="'+k+'">').join('')+'</datalist></details><p role=alert class=danger></p><button class=primary>Publish settings</button></form>')
  const form=rulesForm
  form.onsubmit=async e=>{
   e.preventDefault()
@@ -72,7 +72,7 @@ function adminRules(){
    }
   }
   if(!confirm('Publish these settings to GitHub? Changed academic rules will flag existing plans for review.'))return
-  const config={catalog,announcement:f.get('notice').trim()}
+  const config={curriculum:settings.curriculum,catalog,announcement:f.get('notice').trim()}
   if(Object.keys(rules).some(k=>rules[k]!==policyDefaults[k]))config.rules=rules
   const academics=x=>JSON.stringify([x.rules||{},x.catalog||{}])
   config.revision=academics(config)===academics(settings)?settings.revision||'':crypto.randomUUID()

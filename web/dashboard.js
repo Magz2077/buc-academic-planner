@@ -1,5 +1,5 @@
 let dashFilter='all',dashQuery='',dashRows=[]
-const dashLabels={'Not planned':'Not planned',Draft:'Draft',Reviewed:'Reviewed',Finalized:'Finalized',risk:'At risk',affected:'Schedule changed',all:'Students',pending:'Plans to review',warning:'Active warnings',conflict:'Group conflicts',outside:'Outside group',missing:'Missing CGPAs',retake:'Failed courses',over:'Above standard limit',ready:'Scheduled'}
+const dashLabels={under:'Underloaded',delay:'Graduation risk',eligible:'Overload eligible','Not planned':'Not planned',Draft:'Draft',Reviewed:'Reviewed',Finalized:'Finalized',risk:'At risk',affected:'Schedule changed',all:'Students',pending:'Plans to review',warning:'Active warnings',conflict:'Group conflicts',outside:'Outside group',missing:'Missing CGPAs',retake:'Failed courses',over:'Above standard limit',ready:'Scheduled'}
 function dashboardState(a,index,cache){
  const hours=sum(a.plan||[]),warnings=warningCount(a)
  const key=JSON.stringify([a.d,a.level,a.plan,a.pins,a.home,a.retake,a.f,a.variant])
@@ -10,24 +10,25 @@ function dashboardState(a,index,cache){
   result={fit:!!schedule,exceptions:report?.rows||[]}
   cache.set(key,result)
  }
- const ready=result.fit&&hours<=asStudent(a,limit)&&a.plan.every(i=>!a.pass.includes(codes[i])&&(!courses[i][2]||a.pass.includes(courses[i][2])))
+ const ready=result.fit&&!validatePlan(a)
  const blocked=result.exceptions.filter(r=>r.conflict),tags=riskTags(a)
- return {a,index,hours,warnings,exceptions:result.exceptions,blocked,tags,flags:{[stageOf(a)]:true,risk:!!tags.length,affected:!!a.affected?.length,all:true,pending:!ready,ready,warning:warnings>0,missing:warnings==='',outside:!!result.exceptions.length,conflict:!!blocked.length,retake:!!a.f.length,over:hours>policy.normal}}
+ return {a,index,hours,warnings,exceptions:result.exceptions,blocked,tags,flags:{under:!!a.plan?.length&&hours<asStudent(a,limit),delay:tags.includes("Delay risk"),eligible:a.g>=policy.qualify,[stageOf(a)]:true,risk:!!tags.length,affected:!!a.affected?.length,all:true,pending:!ready||stageOf(a)==='Draft',ready,warning:warnings>0,missing:warnings==='',outside:!!result.exceptions.length,conflict:!!blocked.length,retake:!!a.f.length,over:hours>policy.normal}}
 }
-function openDashboard(){
+function openDashboard(){dashLabels.eligible='Eligible for '+policy.extra+' CH'
  const cache=new Map()
  dashRows=data.map((a,i)=>dashboardState(a,i,cache))
  const count=f=>dashRows.filter(r=>r.flags[f]).length
  const done=count('ready')
- const cards=['all','pending','warning','conflict'].map(k=>'<button data-flag="'+k+'" onclick="dashSelect(this.dataset.flag)"><span>'+dashLabels[k]+'</span><strong>'+count(k)+'</strong><small>'+({all:done+' with a timetable',pending:'Empty or invalid plans',warning:count('missing')+' missing CGPA history',conflict:count('outside')+' outside preferences'})[k]+'</small></button>').join('')
- document.getElementById('overview').innerHTML='<div class="row heading between"><div><h1>Advisor dashboard</h1><button onclick="exportSummary()">Excel summary</button><small>'+esc([uploadPrefs.ta||account.name,uploadPrefs.home||'No preference'].join(' · '))+' · '+termName(currentCalendar)+'</small></div><div class=row><button onclick="dashAction(batchHome)">Batch plans</button><button class=primary onclick="dashAction(entry)">＋ Add student</button></div></div><div class=dashCards>'+cards+'</div><article><div class="row between dashTools"><h2 id=rosterCount>Student plans</h2><div class=row><input id=dashFind aria-label="Search dashboard" placeholder="Search name, ID or group" type=search value="'+esc(dashQuery)+'" oninput="dashQuery=this.value;dashList()"><select aria-label="Filter dashboard" id=dashPick onchange="dashSelect(this.value)">'+Object.entries(dashLabels).map(([k,v])=>'<option value="'+k+'">'+(k==='all'?'All students':v)+' ('+count(k)+')</option>').join('')+'</select></div></div><div id=dashTable></div><p class=entrynote style="padding:0 20px">Group conflicts show overlaps avoided by changing groups. Missing CGPA history is counted separately from active warnings. Scheduled plans still need advisor review.</p></article>'
+ const cards=['all','Finalized','pending','warning','outside','under','delay','eligible'].map(k=>'<button data-flag="'+k+'" onclick="dashSelect(this.dataset.flag)"><span>'+dashLabels[k]+'</span><strong>'+count(k)+'</strong><small>'+({all:done+' with a timetable',Finalized:'Locked plans',pending:'Drafts, empty or invalid',warning:'Students with warnings',outside:count('conflict')+' with conflicts',under:'Below planning limit',delay:'Estimated delay',eligible:'Request available'})[k]+'</small></button>').join('')
+ const complete=data.length?Math.round(100*count('Finalized')/data.length):0
+ document.getElementById('overview').innerHTML='<div class="row heading between"><div><h1>Advisor dashboard</h1><button onclick="exportSummary()">Excel summary</button><small>'+esc([uploadPrefs.ta||account.name,uploadPrefs.home||'No preference'].join(' · '))+' · '+termName(currentCalendar)+'</small></div><div class=row><button onclick="dashAction(batchHome)">Batch plans</button><button class=primary onclick="dashAction(entry)">＋ Add student</button></div></div><div class="row completion"><b>'+complete+'% finalized</b><progress value="'+complete+'" max=100></progress></div>'+backupInfo()+'<div class=dashCards>'+cards+'</div><article><div class="row between dashTools"><h2 id=rosterCount>Student plans</h2><div class=row><input id=dashFind aria-label="Search dashboard" placeholder="Name, ID, course or group" type=search value="'+esc(dashQuery)+'" oninput="dashQuery=this.value;dashList()"><select aria-label="Filter dashboard" id=dashPick onchange="dashSelect(this.value)">'+Object.entries(dashLabels).map(([k,v])=>'<option value="'+k+'">'+(k==='all'?'All students':v)+' ('+count(k)+')</option>').join('')+'</select></div></div><div id=dashTable></div><p class=entrynote style="padding:0 20px">Group conflicts show overlaps avoided by changing groups. Missing CGPA history is counted separately from active warnings. Scheduled plans still need advisor review.</p></article>'
  dashList()
 }
 function dashSelect(f){dashFilter=f;dashList()}
 function dashList(){
  document.querySelectorAll('[data-flag]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.flag===dashFilter)))
  dashPick.value=dashFilter
- const matched=dashRows.filter(({a,flags})=>flags[dashFilter]&&[a.name,a.id,a.home,a.retake,a.d,cohort(a)].join(' ').toLowerCase().includes(dashQuery.trim().toLowerCase()))
+ const matched=dashRows.filter(({a,flags})=>flags[dashFilter]&&[a.name,a.id,a.home,a.retake,a.d,cohort(a),...(a.plan||[]).flatMap(i=>[codes[i],courses[i][1]]),...(a.meetings||[]).map(x=>x[0])].join(' ').toLowerCase().includes(dashQuery.trim().toLowerCase()))
  rosterCount.textContent='Student plans · '+matched.length
  dashTable.innerHTML=matched.length?'<div class="dashLine dashHead"><span>Student</span><span>CGPA</span><span>Warnings</span><span>Plan</span><span>Group check</span><span>Actions</span></div>'+matched.map(({a,index,hours,warnings,blocked,exceptions,flags,tags})=>{
   const label=blocked.length?blocked.map(r=>codes[r.i]).join(', ')+' · conflict':exceptions.length?exceptions.length+' outside group':!a.home&&!a.retake?'No preference':flags.ready?'Within preferences':'Check plan'

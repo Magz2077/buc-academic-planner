@@ -5,7 +5,7 @@ async function gateway(action,payload,rev,user){
  if(action==='records'&&account?.local&&user===vaultID)return saveLocal(account.name,payload,rev)
  if(!new URLSearchParams(location.search).has('demo'))return null
  if(action==='session'){
-  const records=[3,2.39,2.4].map((g,i)=>({name:['Demo Student A','Demo Student B','Demo Student C'][i],id:'DEMO-0'+(i+1),level:2,g,d:i===2?'CES':'EEC',home:i===2?'1 CES B1':'1 EEC B1',f:i===1?['BAS011']:[],history:[{year:2025,term:0,g:i===1?2.16:2.33},{year:2025,term:1,g}]}))
+  const records=[3,2.39,2.4].map((g,i)=>({name:['Demo Student A','Demo Student B','Demo Student C'][i],id:'DEMO-0'+(i+1),level:2,g,d:i===2?'CES':'EEC',home:i===2?'1 CES B1':'1 EEC B1',f:i===1?['BAS011']:[],demoSeed:true,history:[{year:2025,term:0,g:i===1?2.16:2.33},{year:2025,term:1,g}]}))
   return {user:'sample',name:'Sample advisor',admin:false,records,rev:0,calendarRev:0}
  }
  return {rev:0}

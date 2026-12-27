@@ -24,7 +24,17 @@ Student records and uploaded PDFs are encrypted in your browser. They do not syn
 - Lock your profile and close other planner tabs when finished. Avoid private browsing for records you need to keep.
 - Never put student information, backups, passwords or credentials in this public repository, issues or screenshots. Use fictional examples when reporting problems.
 
-## Version 23
+## Version 24
+
+Open a student and use **Overview**, **Course planning**, **Timetable**, **Academic progress** and **Documents**. Check any missing or uncertain grades before updating a student. A confirmed statement replacement archives the previous plan and replaces the attached PDF. Keep the originals separately.
+
+- **Dashboard** tracks outstanding reviews. Select an indicator to filter the roster. Search by student, group or course.
+- **Batch plans** exports weekly timetables or advising packages as ZIP files. Verify the selected students and review any skipped plans before finalization.
+- **Check backup** verifies an encrypted backup without overwriting records. The dashboard reminder uses the last download request. Store the file securely and verify it after downloading.
+- **Admin → Edit course map** changes the shared EEC and CES requirements. Add meeting times separately in Schedules. Publishing changes flags existing plans for review. The original CES map lists ELC363 and ELC352 together in term 8. The planner requires a prior pass in ELC363.
+- Project planning uses Article 12 of the May 2022 engineering bylaw, with a default threshold of 70% of program hours. Forecasts and GPA projections are estimates. Check exceptions with the department.
+
+## Planning tools
 
 - **Graduation progress** counts mapped courses and credits. Use **Course map** to trace prerequisites and **Future terms** to explore an estimated path. Confirm future offerings, seats and exceptions with the department.
 - **Preferences & locks** keeps chosen meetings fixed during regeneration. **Course options** explains unused credits and offers possible swaps.

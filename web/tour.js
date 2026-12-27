@@ -3,10 +3,10 @@ const advisorTour=(()=>{
   ['#plannerTab','Welcome to BUC Planner','This is where you plan a student’s semester. Follow the highlighted buttons to learn the steps. You can skip the tour and replay it from How to use.'],
   ['#defaultsBtn','Set your group once','Open Upload defaults and enter your name, preferred semester group and retake group. The planner uses these preferences for new uploads.'],
   ['#addBtn','Add your first student','Enter the student’s details or upload a statement PDF. Check the CGPA, level, passed courses and retakes before choosing Save and plan.'],
-  ['#gen','Build a timetable','Generate a plan, then review the selected courses and credit limit. Use Choose groups to set groups manually or Compare plans to see other conflict-free options.'],
+  ['#gen','Build a timetable','Generate a plan, then review the selected courses and credit limit. Open Timetable and use Choose groups to set groups manually or Compare plans to see other conflict-free options.'],
   ['#dashboardTab','Find students who need help','Open Dashboard and select a count to see students with warnings, incomplete plans or group conflicts. Choose Open to review a student.'],
   ['#printBtn','Check the advising form','Once a student has courses, use Print plan to review the weekly timetable and group assignments. Save the form as a PDF or print it.'],
-  ['#batchBtn','Plan for a whole group','Use Batch plans to upload several statements, apply your defaults to existing students and print selected forms together.'],
+  ['#batchBtn','Plan for a whole group','Use Batch plans to upload several statements, apply your defaults to existing students and export timetable ZIPs or print selected forms together.'],
   ['#accountName','Protect your work','Your plans stay in this browser. Open Advisor to download an encrypted backup or lock your profile. Keep the original PDFs separately.']
  ]
  const panel=document.getElementById('advisorTour')

@@ -33,14 +33,13 @@ function changeStage(stage){
  render()
 }
 function workflowBar(){
- const fit=fitScore(assigned),m=degree(s),stage=stageOf(s),locked=stage==='Finalized'
+ const fit=fitScore(assigned),stage=stageOf(s),locked=stage==='Finalized'
  gen.disabled=locked
  return '<article class="workflow"><div class="row"><strong class=tag>'+stage+'</strong>'+
  (locked?'<button onclick="changeStage(\'\')">Reopen</button>':s.plan.length?'<button onclick="changeStage(\'Reviewed\')">Mark reviewed</button><button onclick="changeStage(\'Finalized\')">Finalize</button>':'')+
- '<button onclick="historyView()">Plan history</button><button onclick="preferencesView()">Preferences & locks</button><button onclick="shortfall()">Course options</button></div>'+
- '<div class=row><button class=progressLink onclick="progressView()">Graduation progress <progress value="'+m.earned+'" max="'+m.total+'"></progress> '+m.earned+' / '+m.total+' CH</button><button onclick="degreeMap()">Course map</button><button onclick="futureView()">Future terms</button>'+
+ '</div><div class=row>'+
  (s.preferences?'<small>'+fit.campus+' campus days · '+fit.breaks+' gap hours · '+fit.avoid+' avoided slots still used</small>':'')+
- (s.affected?.length?'<b class=danger>Schedule changed · '+esc(s.affected.join(', '))+'</b>':'')+'</div></article>'
+ (s.affected?.length?'<b class=danger>Review changes · '+esc(s.affected.join(', '))+'</b>':'')+'</div></article>'
 }
 function historyView(){
  const versions=s.versions||[]

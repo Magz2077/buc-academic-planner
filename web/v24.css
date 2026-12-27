@@ -1,0 +1,55 @@
+.studentTabs,.switcher,.backupLine,.completion,.vPanel .row,.mapEdit .row,.batch .bottom>.row,.tabLayout .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.studentTabs{padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:14px}
+.studentTabs button{flex:1;background:transparent;border:0;color:var(--faint);padding:13px 10px}
+.studentTabs button[aria-pressed=true]{color:white!important;background:#00786e!important;box-shadow:0 2px 6px #00504425}
+#app [hidden]{display:none!important}
+#app .workflow{margin:10px 0;padding:10px 14px}
+#app .workflow .row:empty{display:none}
+#app .tabLayout{display:block}
+#app .tabLayout>article{width:100%;margin:0;max-height:none;overflow:visible}
+#app .tabLayout .studentOptions{padding-block:12px}
+#app .vPanel{padding:22px}
+#app .vPanel .metrics{margin:16px 0}
+#app .vPanel progress,.completion progress{width:min(100%,520px);height:12px}
+#app .vPanel h2{margin:0 0 8px}
+#app .vPanel textarea{width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:10px;color:var(--text);background:var(--surface);font:inherit}
+.summaryCourse{display:grid;grid-template-columns:2fr 1fr 60px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;gap:10px}
+.summaryCourse small{display:block;color:var(--faint);margin-top:4px}
+.summaryCourse>b{text-align:end}
+.backupLine,.completion{margin:14px 0;padding:14px;background:var(--surface);border-radius:12px}
+.backupLine small{flex:1;min-width:175px}
+.backupLine.due,.checkGrade{border-inline-start:4px solid #d88d29;padding:10px;background:#fff2db;color:#734408}
+.night .backupLine.due,.night .checkGrade{background:#473720;color:#fff4db}
+#dlg:has(.sideReview){width:min(98vw,1480px)}
+.sideReview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.splitPDF{position:sticky;top:0;background:var(--surface);padding:10px;border:1px solid var(--line);border-radius:12px}
+.splitPDF .viewer canvas{min-width:0!important}
+.sideReview #record{min-width:0}
+#dlg:has(.mapEdit) summary{cursor:pointer;padding:12px;font-weight:bold}
+.mapEdit .item span{flex:1}.mapEdit select[data-move]{width:138px}
+#overview .dashCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#overview .dashCards button{min-width:0;padding:15px}
+#overview .dashCards [aria-pressed=true]{border:2px solid #00a398!important}
+@media(max-width:850px){
+ .sideReview{display:block}.splitPDF{position:static}.splitPDF .viewer canvas{min-width:620px!important}.splitPDF .viewer>div:last-child{max-height:40vh!important}
+ #overview .dashCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studentTabs{flex-wrap:nowrap;overflow-x:auto}.studentTabs button{white-space:nowrap}
+ #app .vPanel{padding:14px}.mapEdit .item{flex-wrap:wrap}
+ #app .profile{gap:9px;padding:12px}
+ #app .profile .stat{min-width:80px;padding:4px}
+ #app .workflow{gap:7px}.workflow .row button{padding:7px}
+}
+@media print{.studentTabs,.vPanel,.backupLine,.completion{display:none!important}}
+@media screen and (max-width:720px){
+ header .bar nav{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px}
+ header .bar{padding-block:5px;gap:4px 8px;justify-content:space-between}
+ #appearance{padding:3px}#appearance button{padding:6px 8px}
+ header .bar .term{font-size:12px}
+ #plannerContent>.heading{margin-block:12px}
+ #plannerContent>.heading h1{font-size:22px}
+ #app .profile .person{width:auto}
+ #app .creditPicker span{display:none}
+ #app .profile .stat small{font-size:11px}
+ #app .profile .stat b{font-size:15px}
+ .summaryCourse{grid-template-columns:1.55fr 1fr 44px;font-size:12px}
+}

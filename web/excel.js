@@ -1,5 +1,5 @@
 // Store workbook parts uncompressed so exports stay entirely in the browser.
-function workbookZip(files){
+function workbookZip(files,mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'){
  const enc=new TextEncoder(),body=[],central=[]
  const write=(...fields)=>new Uint8Array(fields.flatMap(([n,size=2])=>Array.from({length:size},(_,i)=>(n>>>(8*i))&255)))
  const table=Array.from({length:256},(_,c)=>{
@@ -8,7 +8,7 @@ function workbookZip(files){
  })
  let offset=0
  for(const [path,xml] of Object.entries(files)){
-  const name=enc.encode(path),bytes=enc.encode(xml),n=bytes.length
+  const name=enc.encode(path),bytes=typeof xml==='string'?enc.encode(xml):xml,n=bytes.length
   let crc=-1
   for(const x of bytes)crc=table[(crc^x)&255]^(crc>>>8)
   const info=write([20],[0],[0],[0],[33],[~crc,4],[n,4],[n,4],[name.length],[0])
@@ -18,7 +18,7 @@ function workbookZip(files){
   offset+=30+name.length+n
  }
  const count=Object.keys(files).length,size=central.reduce((n,b)=>n+b.length,0)
- return new Blob([...body,...central,write([0x06054b50,4],[0],[0],[count],[count],[size,4],[offset,4],[0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+ return new Blob([...body,...central,write([0x06054b50,4],[0],[0],[count],[count],[size,4],[offset,4],[0])],{type:mime})
 }
 function summaryWorkbook(){
  const students=[['Student ID','Student','Advisor','Department','Year','CGPA','Warnings','Status','Risk','Preferred group','Retake group','Planned CH','Limit','Completed mapped CH','Remaining CH','Remaining courses','Schedule changes','Semester']]

@@ -36,8 +36,8 @@ const browser=vm.createContext({
  dlg:{showModal(){},close(){},querySelectorAll(){return []}},window:{addEventListener(){}},
  Image:class{},PDFLib:{},account:{records:[{name:'Sample',id:'A',level:2,g:3,d:'EEC',home:'1 EEC B1',f:[]}],name:'Advisor',user:'user1'},saveRecords:()=>true
 })
-vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','dashboard','academic','workflow','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
-loadTermPlans()
+vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','dashboard','academic','curriculum','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
+loadTermPlans();assert.equal(stageOf(s),"Not planned");s.plan=best();render()
 const pinned=s.plan.find(i=>partKey(assigned[i],true)),key17=partKey(assigned[pinned],true)
 s.pins={[pinned]:[key17,'']}
 render()
@@ -191,3 +191,42 @@ assert.equal(stageOf(s),'Draft');assert(s.affected.length)
 assert.equal(courseAt('ELC141')[7],4);assert(!ancestors('ELC141').includes('BAS022'))
 `,browser)
 console.log('Degree maps, credit thresholds, summer resets, locks, history, schedule changes and shared academic settings passed')
+vm.runInContext(`
+settings={};loadCurriculum()
+const transcript24=courses.filter(first).map(c=>c[0])
+const demo24=(d,g,f=[])=>({id:'sample',name:'Sample',level:2,g,d,hours:36,pass:transcript24.filter(k=>!f.includes(k)),f,plan:[],pins:{},home:'1 '+d+' B1'})
+const a24=demo24('EEC',3),b24=demo24('EEC',2.39,['BAS011']),c24=demo24('CES',2.4)
+for(const student of [a24,b24,c24]){
+ assert.equal(stageOf(student),'Not planned')
+ assert.equal(dashboardState(student,0,new Map()).flags.delay,false)
+ student.plan=asStudent(student,best)
+ assert.equal(validatePlan(student),'')
+}
+assert.equal(sum(b24.plan),14)
+assert(b24.plan.includes(codes.indexOf('BAS011')))
+assert.equal(sum(c24.plan),17)
+assert(c24.plan.includes(codes.indexOf('ELC164')))
+assert.equal(forecast(c24).delay,0)
+assert.equal(requiredProjectHours('EEC'),116)
+const project24=codes.indexOf('ELC491')
+assert(academicIssue(project24,[],{...a24,level:5,hours:115}))
+assert.equal(academicIssue(project24,[],{...a24,level:5,hours:116}),'')
+assert(academicIssue(project24,[],{...a24,hours:120}))
+assert(academicIssue(codes.indexOf('ELC141'),[],{...a24,pass:[]}).includes('BAS022'))
+assert.equal(gpaProjection(2,30,10,4,2.5).projected,2.5)
+assert.equal(gpaProjection(2,30,10,4,2.5).required,4)
+const before24=codes.slice()
+settings={curriculum:{extra:[{code:'ELC987',title:'Sample course',hours:3,d:'EEC'}],maps:JSON.parse(JSON.stringify(maps))}}
+settings.curriculum.maps.EEC[2].push('ELC987')
+loadCurriculum()
+const added24=codes.indexOf('ELC987')
+assert.equal(termFor(added24,'EEC'),3)
+assert.equal(degree(a24).total,168)
+settings.curriculum.maps.EEC[2].pop()
+loadCurriculum()
+assert.equal(termFor(added24,'EEC'),0)
+assert.equal(added24,codes.indexOf('ELC987'))
+assert.deepEqual(before24,codes.slice(0,before24.length))
+assert.equal(degree(a24).total,165)
+`,browser)
+console.log('Version 24 eligibility, retakes, electives, planning status, graduation risk, GPA and stable course IDs passed')

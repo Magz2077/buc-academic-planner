@@ -116,7 +116,7 @@ const publisher=(()=>{
   const current=schoolTerms[active]||baseCalendar
   const versions=[[fallID,baseCalendar],...Object.entries(schoolTerms)]
   const area=document.getElementById('adminContent')
-  area.innerHTML='<div class="row heading between"><div><small class=ownerCheck>GitHub · Magz2077 · Checking schedule access…</small><h1>Admin dashboard</h1></div><div class=row><button onclick="showGuide(false)">Plan students</button><button class=primary onclick="manager()">Manage schedules</button><button onclick="adminRules()">Rules & announcements</button></div></div><article class="ownerHero"><div><small>Active semester schedule</small><h2>'+termName(current)+' · '+esc(current.name||'Original BUC timetable')+'</h2><p>'+Object.keys(current.groups).length+' groups · '+timeRows(current.groups).length+' meetings</p></div><div class=row><button onclick="editSchedule(true)">Edit a copy</button><button onclick="editSchedule(false)">New schedule</button><button onclick="directory()">Full screen</button></div></article><section id=sharedView></section><h2>Schedule versions</h2><article class="batch profile"><p>Use Manage schedules to import JSON or timetable PDFs. Saving adds a public version. Choose Make active to switch the schedule for all advisors.</p><div id=adminVersions></div><p role=status id=publishStatus></p><a href="https://github.com/'+repo+'/actions" target="_blank" rel="noopener">View GitHub Pages deployment</a></article>'
+  area.innerHTML='<div class="row heading between"><div><small class=ownerCheck>GitHub · Magz2077 · Checking schedule access…</small><h1>Admin dashboard</h1></div><div class=row><button onclick="showGuide(false)">Plan students</button><button class=primary onclick="manager()">Manage schedules</button><button onclick="adminRules()">Rules & announcements</button><button onclick="mapEditor()">Edit course map</button></div></div><article class="ownerHero"><div><small>Active semester schedule</small><h2>'+termName(current)+' · '+esc(current.name||'Original BUC timetable')+'</h2><p>'+Object.keys(current.groups).length+' groups · '+timeRows(current.groups).length+' meetings</p></div><div class=row><button onclick="editSchedule(true)">Edit a copy</button><button onclick="editSchedule(false)">New schedule</button><button onclick="directory()">Full screen</button></div></article><section id=sharedView></section><h2>Schedule versions</h2><article class="batch profile"><p>Use Manage schedules to import JSON or timetable PDFs. Saving adds a public version. Choose Make active to switch the schedule for all advisors.</p><div id=adminVersions></div><p role=status id=publishStatus></p><a href="https://github.com/'+repo+'/actions" target="_blank" rel="noopener">View GitHub Pages deployment</a></article>'
   semesterView.viewer(area.querySelector('#sharedView'),current,s?.home)
   const check=area.querySelector('.ownerCheck')
   permissionCheck.then(verified=>{
@@ -158,14 +158,14 @@ const publisher=(()=>{
   if(bytes.length>1000000)throw Error('Shared schedules exceed the 1 MB file limit.')
   busy=true
   try{
-   const result=await github(file,{sha,branch:'main',message:active===id?'Add a semester schedule':'Activate semester schedule',content:bytes64(bytes)})
+   const result=await github(file,{sha,branch:'main',message:config!==settings?'Update public curriculum and advising settings':active===id?'Add a semester schedule':'Activate semester schedule',content:bytes64(bytes)})
    sha=result.content.sha;commit=result.commit.sha
    Object.assign(schoolTerms,terms)
    const switched=activeID!==id
    active=activeID=id
    currentCalendar=schoolTerms[id]||baseCalendar
    timetable=currentCalendar.groups
-   if(settings!==config){settings=config;configureAcademics();displayAnnouncement()}
+   if(settings!==config){settings=config;loadCurriculum();displayAnnouncement()}
    if(switched)refreshChoices()
    loadTermPlans()
    renderAdmin();showGuide(false,false,true)

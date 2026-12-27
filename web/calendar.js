@@ -171,7 +171,7 @@ function loadTermPlans(){
  priorPlans.clear()
  for(const a of data){
   const previous=a.scheduleID||fallID
-  if(previous===activeID){checkRules(a);continue}
+  if(previous===activeID){checkRules(a);if(a.demoSeed&&a.plan==null){a.plan=asStudent(a,best);delete a.demoSeed}continue}
   const saved=a.termPlans??={}
   saved[previous]={...JSON.parse(snapshot(a)),stage:a.stage,versions:a.versions,meetings:a.meetings,ruleVersion:a.ruleVersion}
   const changed=impact(a,currentCalendar)

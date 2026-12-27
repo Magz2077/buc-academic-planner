@@ -15,8 +15,8 @@ const semesterView=(()=>{
   }
   return {events,counts:days.map(d=>Math.max(1,d.length)),subjects:[...new Set(events.map(e=>e.code))].sort(numeric)}
  }
- function sheet(c,g,status){
-  const {events,counts,subjects}=layout(c,g)
+ function sheet(c,g,status,student){
+  const {events,counts,subjects}=student||layout(c,g)
   const total=counts.reduce((a,b)=>a+b,0),rh=Math.max(110,Math.floor(724/total))
   const height=Math.max(990,204+rh*total+62)
   const ink='#142f42',muted='#465e70',teal='#00786e'
@@ -29,7 +29,8 @@ const semesterView=(()=>{
   const measure=document.createElement('canvas').getContext('2d')
   measure.font='bold 20px Arial'
   function eventTitle(e,x,cy,w,fg){
-   const label=titleOf(e.code)+(review[e.code]?' *':'')
+   const label=e.title||titleOf(e.code)+(review[e.code]?' *':'')
+   const extra=student?19:0
    const max=w-23
    let size=e.len===1?17:20,rows
    for(;size>=13;size--){
@@ -39,20 +40,22 @@ const semesterView=(()=>{
      if(!rows.length||measure.measureText(combined).width*size/20>max)rows.push(word)
      else rows[rows.length-1]=combined
     }
-    if(rows.length*(size+2)+24<=rh-16&&rows.every(line=>measure.measureText(line).width*size/20<=max*1.11))break
+    if(rows.length*(size+2)+24+extra<=rh-16&&rows.every(line=>measure.measureText(line).width*size/20<=max*1.11))break
     if(size===13)break
    }
-   const step=Math.min(size+2,(rh-36)/rows.length)
-   const top=cy+(rh-rows.length*step-23)/2+size-2
+   const step=Math.min(size+2,(rh-36-extra)/rows.length)
+   const top=cy+(rh-rows.length*step-23-extra)/2+size-2
    rows.forEach((line,i)=>txt(x+w/2,top+i*step,line,size,fg,700,'middle',max))
    txt(x+w/2,top+rows.length*step+4,calTypes[e.type],16,fg,400,'middle')
+   if(student)txt(x+w/2,top+rows.length*step+23,e.group,16,fg,700,'middle',max)
   }
   rect(0,0,1400,height,'white')
   rect(42,32,7,82,teal,3)
   txt(68,53,'BUC   /   FACULTY OF ENGINEERING',17,teal,700)
-  txt(68,101,g,40,ink,700,'start',580)
+  txt(68,101,g,student?33:40,ink,700,'start',student?770:580)
   txt(1358,55,termName(c),24,ink,700,'end')
-  txt(1358,95,status+'   /   '+(c.name||'Original BUC timetable'),18,muted,500,'end',650)
+  if(student)txt(1358,95,'ID '+student.id+'   /   '+student.department+'   /   '+student.credits+' CH',18,muted,600,'end',455)
+  else txt(1358,95,status+'   /   '+(c.name||'Original BUC timetable'),18,muted,500,'end',650)
   txt(42,143,subjects.length+' courses    ·    '+events.length+' meetings    ·    '+new Set(events.map(e=>e.day)).size+' days',18,muted)
   Object.keys(colors).forEach((t,i)=>{rect(957+i*144,129,15,15,colors[t][2],4);txt(982+i*144,143,calTypes[t],17,ink,600)})
   rect(42,163,1316,41,ink,7)
@@ -74,16 +77,16 @@ const semesterView=(()=>{
    y+=h
   })
   rect(42,height-54,1316,1,'#cedde2')
-  const note=[g==='Online Courses'?'Online meetings are alternatives.':total>6?'Simultaneous meetings appear in separate rows.':'',subjects.some(k=>review[k])?'* Reference only. Verify with the department.':''].filter(Boolean).join(' ')
+  const note=student?'Student weekly timetable  ·  Advising draft  ·  Cairo local time':[g==='Online Courses'?'Online meetings are alternatives.':total>6?'Simultaneous meetings appear in separate rows.':'',subjects.some(k=>review[k])?'* Reference only. Verify with the department.':''].filter(Boolean).join(' ')
   txt(42,height-22,note||'Weekly group schedule  ·  Times shown in Cairo local time',16,muted)
   txt(1358,height-22,'BUC Academic Planner',16,teal,700,'end')
   return {svg:out+'</svg>',height}
  }
- async function makePDF(c,names,status,progress){
+ async function makePDF(c,names,status,progress,student){
   const doc=await PDFLib.PDFDocument.create()
   for(let i=0;i<names.length;i++){
    progress(i+1,names.length)
-   const {svg,height}=sheet(c,names[i],status)
+   const {svg,height}=sheet(c,names[i],status,student)
    const img=new Image(),url=URL.createObjectURL(new Blob([svg.replace('<svg ','<svg width="2800" height="'+height*2+'" ')],{type:'image/svg+xml;charset=utf-8'}))
    try{
     img.src=url;await img.decode()
@@ -168,5 +171,39 @@ const semesterView=(()=>{
   for(const r of draftRows)((groups[r.group]??={})[r.code]??=[]).push(''+r.day+r.start+r.len+r.type)
   open({year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'New timetable',groups},scheduleGroup,'Draft')
  }
- return {open,viewer,draft,layout,sheet}
+ function studentPlan(){
+  if(!s?.plan?.length)return null
+  const events=s.plan.flatMap(i=>assigned[i].times.map(t=>({
+   code:codes[i],title:courses[i][1],day:+t[0],start:+t[1],len:+t[2],type:t[3],
+   group:origin(assigned[i],t).page,lane:0
+  }))).sort((a,b)=>a.day-b.day||a.start-b.start)
+  return {events,counts:calDays.map(()=>1),subjects:s.plan.map(i=>codes[i]),name:s.name,id:s.id,department:s.d,credits:sum(s.plan),calendar:currentCalendar}
+ }
+ async function studentPDF(button,plan=studentPlan()){
+  if(!plan||button.disabled)return
+  const label=button.textContent
+  button.disabled=true;button.textContent='Preparing…'
+  try{
+   const blob=await makePDF(plan.calendar,[plan.name],'',()=>{},plan)
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(blob)
+   a.download='Weekly-Timetable-'+String(plan.id).replace(/[^a-zA-Z0-9_-]/g,'_')+'-'+plan.calendar.year+'-S'+plan.calendar.semester+'.pdf'
+   a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  }catch{alert('The timetable PDF could not be created. Reload and try again.')}
+  finally{button.textContent=label;button.disabled=false}
+ }
+ function studentPreview(){
+  const plan=studentPlan()
+  if(!plan)return
+  const d=document.createElement('dialog')
+  d.className='semesterDialog'
+  d.innerHTML='<div class="row between"><h2>Weekly timetable</h2><div class=row><button class=primary>Download PDF</button><button autofocus>Close</button></div></div><section class="semesterView svBody">'+sheet(plan.calendar,plan.name,'',plan).svg+'</section>'
+  const [save,close]=d.querySelectorAll('button')
+  save.onclick=()=>studentPDF(save,plan)
+  close.onclick=()=>d.close()
+  d.onclose=()=>d.remove()
+  document.body.append(d);d.showModal()
+ }
+ return {open,viewer,draft,layout,sheet,studentPlan,studentPreview,studentPDF}
 })()

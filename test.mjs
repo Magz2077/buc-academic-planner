@@ -113,3 +113,26 @@ for(const g of Object.keys(baseCalendar.groups)){
 }
 `,browser)
 console.log('Full course names verified in all shared groups')
+
+vm.runInContext(`
+const splitIndex=s.plan.find(i=>choices[s.d][i].some(o=>o.split&&o.times.some(t=>t.endsWith('B'))))
+const mixed=choices[s.d][splitIndex].find(o=>o.split&&o.times.some(t=>t.endsWith('B')))
+s.pins={[splitIndex]:[partKey(mixed,true),partKey(mixed,false)]}
+s.plan=[splitIndex,...s.plan.filter(i=>i!==splitIndex)]
+render()
+const weekly=semesterView.studentPlan()
+assert(assigned[splitIndex].split)
+const page22=semesterView.sheet(weekly.calendar,weekly.name,'',weekly).svg
+const labels22=page22.replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ')
+for(const entry of weekly.events){
+ const expected=entry.type==='L'?mixed.lec:mixed.practical
+ if(entry.code===codes[splitIndex])assert.equal(entry.group,expected.page)
+ assert(labels22.includes(esc(entry.title)+' '+calTypes[entry.type]+' '+esc(entry.group)))
+ assert(app.innerHTML.includes('<b>'+esc(entry.title)+'</b><span>'+calTypes[entry.type]+'</span><strong>'+esc(entry.group)+'</strong>'))
+}
+assert(!page22.includes('CGPA'))
+s.plan=[]
+render()
+assert.equal(semesterView.studentPlan(),null)
+`,browser)
+console.log('Student timetable matches assigned lecture, section and lab groups')

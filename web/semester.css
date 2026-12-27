@@ -63,3 +63,19 @@
  .bar nav button{min-height:34px}
  .bar .term{margin-left:0}
 }
+.studentOptions{padding:0 20px 14px;flex-wrap:wrap}
+.week.studentWeek{grid-template-columns:52px repeat(8,minmax(109px,1fr));min-width:932px;grid-template-rows:50px repeat(6,minmax(104px,auto))}
+.studentWeek .studentMeeting{overflow:visible;min-width:0;padding:7px 4px;line-height:1.22;overflow-wrap:anywhere;gap:4px}
+.studentWeek .studentMeeting b{font-size:13px}
+.studentWeek .studentMeeting strong{font-size:12px}
+.studentWeek .dayCol{z-index:2}
+.semesterDialog>.row,.semesterDialog>.row>.row{flex-wrap:wrap}
+.studentAgenda{display:none}
+@media(max-width:720px){
+ .studentGrid{display:none}
+ .studentAgenda{display:block;padding:0 16px 16px;font-size:14px}
+ .studentAgenda h3{margin:14px 0 7px;font-size:15px;color:var(--sea)}
+ .studentAgenda>div{display:flex;gap:14px;background:var(--bg);color:var(--ink);border-left:4px solid var(--ink);padding:11px 10px;border-radius:6px;margin-bottom:6px}
+ .studentAgenda time{white-space:nowrap;font-size:13px;font-weight:bold}
+ .studentAgenda small{color:inherit}
+}

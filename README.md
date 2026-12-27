@@ -12,6 +12,8 @@ Plan a semester, review academic warnings, compare timetables and print advising
 4. Choose **Add student** for one record or **Batch plans** for several statements.
 5. Open **Dashboard** to review warnings and scheduling conflicts. Use **Compare** to check alternatives before printing.
 
+Choose **Preview** or **Download PDF** beside Weekly timetable for a single student’s schedule. Each class lists the course name, meeting type and assigned group. **Print plan** still opens the academic advising form.
+
 ## Protect student information
 
 Student records and uploaded PDFs are encrypted in your browser. They do not sync across devices. Upload preferences such as advisor name and group stay in browser settings.

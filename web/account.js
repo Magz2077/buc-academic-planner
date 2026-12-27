@@ -22,7 +22,7 @@ async function boot(local){
   }
   lastSaved=JSON.stringify(account.records)
   await Promise.all(['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','dashboard','semester'].map(filename=>new Promise((ok,fail)=>{
-   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js?v=21.1.0';document.body.append(script)
+   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js?v=22.0.0';document.body.append(script)
   })))
   accountName.textContent=account.admin?'Admin':'Advisor'
   accountName.title=account.name

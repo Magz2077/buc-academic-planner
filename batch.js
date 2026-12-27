@@ -74,7 +74,7 @@ function reviewBatch(){
  dlg.scrollTop=top
 }
 async function saveBatch(){
- filterTA='';filterGroup='';deviationFilter='';let picked=queue.filter((r,n)=>r.checked&&!issue(r,n)),added=picked.map(({a})=>({...a,hours:+a.hours,level:+a.level,request:0,pins:{}}))
+ filterTA='';filterGroup='';deviationFilter='';let picked=queue.filter((r,n)=>r.checked&&!issue(r,n)),added=picked.map(({a})=>({...a,scheduleID:activeID,hours:+a.hours,level:+a.level,request:0,pins:{}}))
  if(!added.length)return
  for(let a of added)a.plan=asStudent(a,best)
  const save=dlg.querySelector('button.primary')
@@ -166,7 +166,7 @@ async function downloadBatch(){
   if(!status.isConnected||!dlg.open)return
   if(lastPDF)URL.revokeObjectURL(lastPDF)
   lastPDF=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}))
-  status.innerHTML='<div class="row foot"><a id=getPDF download="BUC-Advising-Fall-2026.pdf" href="'+lastPDF+'">Download PDF</a><a target="_blank" rel="noopener" href="'+lastPDF+'">Open PDF to print</a></div>'
+  status.innerHTML='<div class="row foot"><a id=getPDF download="BUC-Advising-S'+currentCalendar.semester+'-'+currentCalendar.year+'.pdf"  href="'+lastPDF+'">Download PDF</a><a target="_blank" rel="noopener" href="'+lastPDF+'">Open PDF to print</a></div>'
   status.querySelector('a').click()
  }catch(e){status.textContent='PDF stopped. '+e.message}
  finally{btn.disabled=false}

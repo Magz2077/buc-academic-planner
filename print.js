@@ -15,8 +15,8 @@ function drawSheet(canvas,template,page,fields){
   ctx.beginPath();ctx.strokeStyle='#092b45';ctx.lineWidth=2.5
   ctx.moveTo(x-6,y);ctx.lineTo(x-2,y+5);ctx.lineTo(x+7,y-6);ctx.stroke()
  }
- tick(461,148);tick(291,178)
- put('2026 / 2027',888,148,170)
+ tick(currentCalendar.semester===1?461:551,148);tick(291,178)
+ put(currentCalendar.year+' / '+(+currentCalendar.year+1),888,148,170)
  put(s.name,838,178,275);put(s.id,495,178,182)
  put(s.hours,812,208,109);put(s.g.toFixed(2),192,208,165)
  put(fields.warnings,475,208,145)

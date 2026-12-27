@@ -1,6 +1,6 @@
 const paths=['M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6M22 9v7','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18','M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z','M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4v4h4V4zM14 10v4h4v-4zM6 16v4h4v-4z','M6 9l6 6 6-6','M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4','M5 12l4 4L19 6','M6 6l12 12M18 6L6 18']
 const icon=(i,n=18)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'
-logo.innerHTML=icon(0,26);term.innerHTML=icon(1)+' Fall 2026–2027';printBtn.innerHTML=icon(2)+'Print plan';gen.innerHTML=icon(3)+'Generate plan'
+logo.innerHTML=icon(0,26);term.innerHTML=icon(1)+' '+termName(currentCalendar);printBtn.innerHTML=icon(2)+'Print plan';gen.innerHTML=icon(3)+'Generate plan'
 const courses=[
 ['BAS113','Mathematics III','BAS012','202L 262T','', '245ca9','e5efff'],
 ['BAS114','Differential Equations','BAS012','222L 342T','002T 022L','7143b4','f0e8ff'],
@@ -82,7 +82,7 @@ function courseHistory(d,a){
  return [...maps[d].map((row,j)=>[j+1,row.filter(k=>k.length>2)]),[0,codes.filter((k,i)=>!termFor(i,d)&&(!courses[i][9]||courses[i][9]===d||a.pass.includes(k)||a.f.includes(k)))]].map(([t,keys])=>'<details '+(t===1?'open':'')+'><summary>'+(t?'Term '+t+' · '+season(t):'Electives and other results')+'</summary>'+keys.map(k=>{let n=courses[codes.indexOf(k)][1];return '<div class=result><div>'+n+'<small>'+k+(a.grades?.[k]?' · '+esc(a.grades[k]):'')+'</small></div><select aria-label="'+k+'" name="'+k+'"><option>Unrecorded</option><option '+(a.pass.includes(k)?'selected':'')+'>Passed</option><option '+(a.f.includes(k)?'selected':'')+'>Failed</option></select></div>'}).join('')+'</details>').join('')
 }
 const first=c=>[1,2].includes(c[8]),codes=courses.map(c=>c[0])
-const homePages=Object.keys(schedules).filter(k=>/^Freshmen |^\d /.test(k))
+const homePages=Object.keys(timetable).filter(k=>/^Freshmen |^\d /.test(k))
 let data=JSON.parse(localStorage.getItem('bucRecords2')||localStorage.getItem('bucDemo1')||'null')||[['Omar Hassan',3.4,'EEC',[]],['Nour Ahmed',2.35,'EEC',['BAS022']],['Youssef Ali',2.4,'CES',[]],['Mariam Khaled',3,'EEC',[]],['Ali Mostafa',2.75,'CES',['BAS023']],['Farah Ibrahim',2.6,'EEC',['BAS041']]].map(([name,g,d,f],i)=>({name,g,d,f,id:'S-20'+(101+i),request:0}))
 for(let a of data){a.level??=2;a.pass??=courses.filter(c=>first(c)&&!a.f.includes(c[0])).map(c=>c[0]);a.hours??=a.pass.reduce((v,k)=>v+courses[codes.indexOf(k)][7],0)}
 let s=data[0],selected=()=>s.plan,limit=()=>s.g<2.4?14:s.g>=3&&s.request===2?21:18
@@ -98,10 +98,10 @@ const choices={EEC:[],CES:[]}
 for(let dep in choices)for(let [i,c] of courses.entries()){
  let opts=choices[dep][i]=[]
  if(c[9]&&c[9]!==dep)continue
- for(let [page,v] of Object.entries(schedules)){
+ for(let [page,v] of Object.entries(timetable)){
   let times=v[c[0]]
   if(!times||(/^\d/.test(page)&&!page.includes(dep)))continue
-  if(c[0]==='ELC369'&&page==='3 CES B')continue
+  if(c[0]==='ELC369'&&page==='3 CES B'&&times.length===1)continue
   if(c[0]==='BASx61'&&times.length===1)continue
   let label=page.replace(/^\d (CES|EEC) |^Freshmen | Courses$/g,'')
   for(let bundle of page==='Online Courses'?times.map(t=>[t]):[times])opts.push({page,label,times:bundle,mask:mask(bundle)})
@@ -178,7 +178,7 @@ function solve(plan,prefer={}){
 function reason(i,p){
  let [k,,req,,,,,ch]=courses[i]
  if(s.pass.includes(k))return 'Passed'
- if(!opts(i).length)return k==='ELC369'&&s.d==='CES'?'Tutorial unconfirmed':k==='BASx61'?'Tutorial unconfirmed':'No verified Fall section'
+ if(!opts(i).length)return k==='ELC369'&&s.d==='CES'?'Tutorial unconfirmed':k==='BASx61'?'Tutorial unconfirmed':'No verified section this semester'
  if(req&&!s.pass.includes(req))return 'Pass '+req+' first'
  if(sum(p)+ch>limit())return 'Credit limit exceeded'
  return solve([...p,i])?'':'No conflict-free group'
@@ -189,15 +189,15 @@ function best(){
  for(let i of available().sort((a,b)=>Number(s.f.includes(codes[b]))-Number(s.f.includes(codes[a]))||termOf(a)-termOf(b))){
  if(p.includes(i))continue
  let c=courses[i]
- if(!s.f.includes(c[0])&&(!termOf(i)||termOf(i)>s.level*2-1||(c[10]&&c[10]!=='Online')))continue
+ if(!s.f.includes(c[0])&&(!termOf(i)||termOf(i)>s.level*2-2+currentCalendar.semester||(c[10]&&c[10]!=='Online')))continue
  if(!reason(i,p))p.push(i)
  }
  return p
 }
 function timesText(arr){return arr.map(t=>{let a=decode(t);return ['Sat','Sun','Mon','Tue','Wed','Thu'][a.day]+' '+(8+a.start)+':30–'+(8+a.start+a.len)+':30 '+a.type}).join(' · ')}
 function directory(page=''){
- let keys=Object.keys(schedules);page=page||'1 '+(s?.d||'EEC')+' B1'
- modal('Fall schedule groups','<label>Timetable page<select onchange="directory(this.value)">'+keys.map(k=>'<option '+(k===page?'selected':'')+'>'+k+'</option>').join('')+'</select></label><p class=entrynote>When full groups conflict, the planner can take the lecture from another group while keeping tutorials and labs together. Online times are alternatives. Check flagged entries with the department.</p>'+Object.entries(schedules[page]).map(([k,t])=>'<div class=foot><b>'+ (review[k]||k+' · '+courses[codes.indexOf(k)][1])+'</b><small>'+timesText(t)+'</small>'+(review[k]||notes[k]||k==='ELC369'&&page==='3 CES B'?'<small style="color:#965408">'+(review[k]?'Reference only':notes[k]||'Lecture only • tutorial unconfirmed')+'</small>':'')+'</div>').join(''))
+ let keys=Object.keys(timetable);page=page||keys.find(k=>k===s?.home)||keys[0]
+ modal(termName(currentCalendar),'<button onclick="manager()">Manage schedules</button><label>Timetable page<select onchange="directory(this.value)">'+keys.map(k=>'<option '+(k===page?'selected':'')+'>'+k+'</option>').join('')+'</select></label><p class=entrynote>When full groups conflict, the planner can take the lecture from another group while keeping tutorials and labs together. Online times are alternatives. Check flagged entries with the department.</p>'+Object.entries(timetable[page]).map(([k,t])=>'<div class=foot><b>'+ (review[k]||k+' · '+courses[codes.indexOf(k)][1])+'</b><small>'+timesText(t)+'</small>'+(review[k]||notes[k]||k==='ELC369'&&page==='3 CES B'?'<small style="color:#965408">'+(review[k]?'Reference only':notes[k]||'Lecture only • tutorial unconfirmed')+'</small>':'')+'</div>').join(''))
 }
 function allocation(){
  const report=groupReport(s,assigned)
@@ -224,10 +224,10 @@ let [code,name,req,,,ink,bg,ch,t,,kind]=courses[i],on=p.includes(i),why=on?'':re
 t=termOf(i);if(on)for(let a of meetings(i))grid+='<div class=event title="'+name+' · '+a.type+' · '+a.source.page+'" style="'+color+';grid-row:'+(a.day+2)+';grid-column:'+(a.start+2)+' / span '+a.len+'"><b>'+code+'</b><span>'+a.type+'</span><strong>'+a.source.label+'</strong></div>'
 buckets[repeat?0:why==='Passed'?14:kind==='Elective'?11:kind==='Specialization'?12:t||13].push('<label class=course style="'+color+'"><input type=checkbox '+(on?'checked':'')+(why?' disabled':'')+' onchange="toggle('+i+')"><span class=stripe></span><div><b>'+name+'</b><small>'+code+' · '+ch+' CH'+(t?' · Term '+t:'')+'</small>'+(notes[code]&&why!=='Passed'?'<small style="color:#975011">'+notes[code]+'</small>':'')+(why&&why!=='Passed'?'<small style="color:#975011">'+why+'</small>':'')+'</div><span class="end muted">'+(on?(assigned[i].split?'Lec '+assigned[i].lec.label+'<br>'+assigned[i].practical.times.filter(t=>!t.endsWith('L')).map(t=>t.endsWith('T')?'Sec':'Lab').filter((x,j,v)=>v.indexOf(x)===j).join('/')+' '+assigned[i].practical.label:group(i)):opts(i).length&&why!=='Passed'?opts(i).length+(opts(i).length===1?' option':' options'):'')+'</span></label>')
 }
-for(let k of s.f)if(!codes.includes(k))buckets[0].push('<div class=notice>'+esc(k)+' · No verified Fall section</div>')
+for(let k of s.f)if(!codes.includes(k))buckets[0].push('<div class=notice>'+esc(k)+' · No verified section this semester</div>')
 let titles=['Retakes',...Array.from({length:10},(_,i)=>'Term '+(i+1)+' · '+(i%2?'Spring':'Fall')),'University electives','Specialization electives','Other online courses','Passed courses']
-let list=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>buckets[i].length?'<details '+(i===0||i===11||i===s.level*2-1||buckets[i].some(x=>x.includes(' checked'))?'open':'')+'><summary>'+titles[i]+' ('+buckets[i].length+')</summary>'+buckets[i].join('')+'</details>':'').join('')
-app.innerHTML='<div class=print>BUC Engineering · Fall 2026–2027 · Advising draft</div><article class="profile row">'+person(s,'students()')+stat('CGPA',s.g.toFixed(2))+stat('Passed hours',s.hours+' CH')+stat('Bylaw','2022')+'<div class="row stat" style="flex:1.6"><div class=ring style="background:conic-gradient(#008679 '+used/limit()*100+'%,#e7eeef 0)"></div><div><small>Credit hours</small><b>'+used+' / '+limit()+'</b></div></div>'+statementButton(s,data.indexOf(s))+'<button onclick="edit()">'+icon(5)+'Edit record</button></article><div class=layout><article><div class="row between panel"><h2>Course selection</h2><span class=muted>'+p.length+' selected</span></div>'+list+'<div class="row between foot"><b>'+ (limit()-used)+' CH remaining</b><button onclick="s.plan=[];s.pins={};render()" class=plain>Clear plan</button></div>'+(s.g>=3?'<div class=foot><button class=plain onclick="overload()">'+(limit()===21?'21 CH draft · Approval required':'Explore a 21 CH plan')+'</button></div>':'')+'</article><article><div class="row between panel"><h2>Weekly timetable</h2><button class=smallbtn onclick="pickGroups()">Choose groups</button></div><div class=scroll><div class=week>'+grid+'</div></div><div class="foot row">'+s.d+(Object.keys(s.pins).length?' · Manual groups': ' · Automatic groups')+(Object.values(assigned).some(o=>o.split)?' · Split':'')+' <button class="plain end" onclick="allocation()">Group details</button></div></article></div>'
+let list=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>buckets[i].length?'<details '+(i===0||i===11||i===s.level*2-2+currentCalendar.semester||buckets[i].some(x=>x.includes(' checked'))?'open':'')+'><summary>'+titles[i]+' ('+buckets[i].length+')</summary>'+buckets[i].join('')+'</details>':'').join('')
+app.innerHTML='<div class=print>BUC Engineering · '+termName(currentCalendar)+' · Advising draft</div><article class="profile row">'+person(s,'students()')+stat('CGPA',s.g.toFixed(2))+stat('Passed hours',s.hours+' CH')+stat('Bylaw','2022')+'<div class="row stat" style="flex:1.6"><div class=ring style="background:conic-gradient(#008679 '+used/limit()*100+'%,#e7eeef 0)"></div><div><small>Credit hours</small><b>'+used+' / '+limit()+'</b></div></div>'+statementButton(s,data.indexOf(s))+'<button onclick="edit()">'+icon(5)+'Edit record</button></article><div class=layout><article><div class="row between panel"><h2>Course selection</h2><span class=muted>'+p.length+' selected</span></div>'+list+'<div class="row between foot"><b>'+ (limit()-used)+' CH remaining</b><button onclick="s.plan=[];s.pins={};render()" class=plain>Clear plan</button></div>'+(s.g>=3?'<div class=foot><button class=plain onclick="overload()">'+(limit()===21?'21 CH draft · Approval required':'Explore a 21 CH plan')+'</button></div>':'')+'</article><article><div class="row between panel"><h2>Weekly timetable</h2><button class=smallbtn onclick="pickGroups()">Choose groups</button></div><div class=scroll><div class=week>'+grid+'</div></div><div class="foot row">'+s.d+(Object.keys(s.pins).length?' · Manual groups': ' · Automatic groups')+(Object.values(assigned).some(o=>o.split)?' · Split':'')+' <button class="plain end" onclick="allocation()">Group details</button></div></article></div>'
 }
 function toggle(i){if(s.plan.includes(i))s.plan=s.plan.filter(j=>j!==i);else if(!reason(i,s.plan))s.plan.push(i);render()}
 function modal(title,body){dlg.innerHTML='<div class="row between"><h2>'+title+'</h2><button class=plain aria-label=Close onclick="dlg.close()">'+icon(7)+'</button></div>'+body;if(!dlg.open)dlg.showModal()}
@@ -260,7 +260,7 @@ record.onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),v=k=>(
 if(!id||!name||data.some(b=>(!editing||b!==s)&&b.id===id)){err.textContent='Enter a name and unique student ID.';return}
 let other=v('extra').split(/[,\s]+/).filter(Boolean).map(k=>k.toUpperCase())
 if(other.some(k=>!/^\w{3,12}$/.test(k)||codes.some(c=>c.toUpperCase()===k))){err.textContent='Use the term lists for known courses. Enter other codes without spaces.';return}
-let b={id,name,ta:v('ta'),home:v('home'),retake:v('retake'),d:v('d'),hours:+v('hours'),level:+v('level'),g:+v('g'),f:[...codes.filter(k=>v(k)==='Failed'),...new Set(other)],pass:codes.filter(k=>v(k)==='Passed'),request:0}
+let b={scheduleID:activeID,termPlans:editing?s.termPlans:undefined,id,name,ta:v('ta'),home:v('home'),retake:v('retake'),d:v('d'),hours:+v('hours'),level:+v('level'),g:+v('g'),f:[...codes.filter(k=>v(k)==='Failed'),...new Set(other)],pass:codes.filter(k=>v(k)==='Passed'),request:0}
 if(original)pendingPDF.set(b,original)
 if(editing&&a.pdfKey)b.pdfKey=a.pdfKey
 if(reviewIndex!==null){queue[reviewIndex]={...queue[reviewIndex],a:b,checked:true,warning:'Reviewed'};reviewBatch();return}
@@ -287,7 +287,7 @@ function setDraftLimit(n){
  s.request=n===21?2:0
  dlg.close();render()
 }
-function rules(){modal('Advising rules','<p>Below 2.40 CGPA · 14 CH<br>2.40 and above · 18 CH<br>3.00 and above · 21 CH with approval</p><p>Fall 2026–27 · All 63 schedule pages are listed under Groups. The planner uses the 2022 bylaw and honors manual choices first, then minimizes departures from the preferred group and then split courses. Lectures may move to another group of the same year and department. Tutorials and labs stay together. Different courses can use different groups. The course map shows recommended terms separately from Fall availability. Online entries are alternatives and split cells reserve the full period.</p><p>Generate plan replaces selections, prioritizing available retakes and then earlier core courses. Select electives and projects separately. Changing a selection can change the suggested groups. Seat counts and registration permissions are not available.</p><p>Unverified codes and incomplete groups are for reference only. Confirm flagged course codes, project requirements and elective eligibility before registration.</p><p>PDF import supports text-based BUC statements. Review all results before use. This is a planning draft and does not register courses.</p>')}
+function rules(){modal('Advising rules','<p>Below 2.40 CGPA · 14 CH<br>2.40 and above · 18 CH<br>3.00 and above · 21 CH with approval</p><p>'+termName(currentCalendar)+' · All '+Object.keys(timetable).length+' schedule pages are listed under Groups. The planner uses the 2022 bylaw and honors manual choices first, then minimizes departures from the preferred group and then split courses. Lectures may move to another group of the same year and department. Tutorials and labs stay together. Different courses can use different groups. The course map shows recommended terms separately from current availability. Online entries are alternatives and split cells reserve the full period.</p><p>Generate plan replaces selections, prioritizing available retakes and then earlier core courses. Select electives and projects separately. Changing a selection can change the suggested groups. Seat counts and registration permissions are not available.</p><p>Unverified codes and incomplete groups are for reference only. Confirm flagged course codes, project requirements and elective eligibility before registration.</p><p>PDF import supports text-based BUC statements. Review all results before use. This is a planning draft and does not register courses.</p>')}
 function parse(pages){
 let a={pass:[],f:[],grades:{}},unmatched=[]
 for(let rows of pages){
@@ -323,4 +323,3 @@ note.textContent='Reading transcript…'
 try{let [a,m]=await extractStatement(file);if(input.isConnected&&dlg.open){pendingPDF.set(a,file);let skipped=applyDefaults(a);entry(a,false,m+(skipped?" Preferred group unavailable for this year or department. Choose another group.":""))}}
 catch{if(input.isConnected)note.textContent='Could not read this PDF. Use one text-based BUC statement per file or enter the details manually.'}
 }
-render()

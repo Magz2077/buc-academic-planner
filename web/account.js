@@ -6,6 +6,8 @@ async function api(action,payload,rev){
 }
 async function boot(local){
  try{
+  const params=new URLSearchParams(location.search)
+  if(!local&&typeof publisher!=='undefined'&&['admin','code','installation_id','error'].some(k=>params.has(k)))return publisher.open(params)
   account=local||await gateway('session')
   if(!account&&typeof setDemo==='function'){localForm();return}
   if(!account){gateActions.innerHTML=loginUI();return}
@@ -24,7 +26,8 @@ async function boot(local){
   })))
   accountName.textContent=account.admin?'Admin':'Advisor'
   accountName.title=account.name
-  loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()
+  if(account.publisher)publisher.mount()
+  else{loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()}
   document.body.classList.remove('waiting')
   gate.hidden=true
   if(account.local){document.getElementById("replayTour").hidden=false;advisorTour.start(true)}
@@ -49,6 +52,7 @@ function saveRecords(list){
 }
 window.addEventListener('beforeunload',event=>{if(pendingWrites||saveError){event.preventDefault();event.returnValue=''}})
 async function publishSchedules(terms,active){
+ if(account.publisher)return publisher.save(terms,active)
  if(!account.admin)throw Error('Only the administrator can change schedules.')
  const result=await api('schedule',{terms,active},account.calendarRev)
  account.calendarRev=result.rev

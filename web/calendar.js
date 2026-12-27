@@ -1,7 +1,8 @@
 const originalSchedule=schedules
 const schoolTerms=account.calendar?.terms||{}
-const fallID='2026-1',activeID=account.calendar?.active||fallID
-const currentCalendar=schoolTerms[activeID]||{year:2026,semester:1,groups:originalSchedule}
+const fallID='2026-1'
+let activeID=account.calendar?.active||fallID
+let currentCalendar=schoolTerms[activeID]||{year:2026,semester:1,groups:originalSchedule}
 const termName=c=>'Semester '+c.semester+' · '+c.year+'/'+(+c.year+1)
 const groupPattern=/^(?:[1-4] (?:CES|EEC) [A-Z0-9(),-]{1,14}|Freshmen [A-Z]\d{1,2}|(?:Online|Common) Courses)$/
 function normalizeGroup(text){
@@ -53,7 +54,7 @@ async function schedulePDF(file){
  return rows
  }finally{await doc.destroy()}
 }
-const timetable=currentCalendar.groups
+let timetable=currentCalendar.groups
 const baseCalendar={year:2026,semester:1,groups:originalSchedule}
 let draftRows=[],scheduleGroup='',calendarFiles=[],calendarWarnings=[],calendarDraft=null
 function timeRows(groups){
@@ -63,7 +64,7 @@ function manager(editor=false){
  if(!account.admin&&!(account.local&&editor===true))return modal('Shared schedule','<p>'+termName(currentCalendar)+' · '+esc(currentCalendar.name||'BUC timetable')+'</p><p>Your administrator manages the schedule. You can choose groups for your own students.</p><button onclick="directory()">Browse groups</button>'+(account.local?'<button onclick="manager(true)">Prepare schedule for GitHub</button><p>Only the repository owner can publish changes.</p>':''))
 
  const versions=[[fallID,baseCalendar],...Object.entries(schoolTerms)]
- modal('Semester schedules','<div class=batch><p class=entrynote>'+(account.local?'Drafts stay in this tab. Choose Download to publish, then upload shared.json through GitHub.':'Shared with every advisor.')+' Each schedule has its own draft plans. Student records and course histories are shared across terms.</p><label>Import schedule file (.json)<input type=file accept=".json,application/json" onchange="importTimetable(this)"></label><p class=entrynote>Use a formatted timetable from ChatGPT or an exported planner schedule. Review it before saving. Only timetable data is transferred.</p><div class=row><button class=primary onclick="editSchedule(false)">New schedule</button><button onclick="exportTimetable()">Export active schedule</button><button onclick="editSchedule(true)">Edit active schedule</button><button onclick="directory()">Browse groups</button></div>'+versions.map(([key,c])=>'<div class=item><div><b>'+termName(c)+'</b><small>'+esc(c.name||'Original BUC timetable')+' · '+Object.keys(c.groups).length+' groups</small></div>'+(account.local?'<button onclick="publishFile(\''+key+'\')">Download to publish</button>':key===activeID?'<span class=tag>Active</span>':'<button onclick="switchTerm(\''+key+'\')">Use schedule</button>')+'</div>').join('')+'<output class=danger></output></div>')
+ modal('Semester schedules','<div class=batch><p class=entrynote>'+(account.publisher?'Save a public version, then select Use schedule to activate it.':account.local?'Drafts stay in this tab. Choose Download to publish, then upload shared.json through GitHub.':'Shared with every advisor.')+' Each schedule has its own draft plans. Student records and course histories are shared across terms.</p><label>Import schedule file (.json)<input type=file accept=".json,application/json" onchange="importTimetable(this)"></label><p class=entrynote>Use a formatted timetable from ChatGPT or an exported planner schedule. Review it before saving. Only timetable data is transferred.</p><div class=row><button class=primary onclick="editSchedule(false)">New schedule</button><button onclick="exportTimetable()">Export active schedule</button><button onclick="editSchedule(true)">Edit active schedule</button><button onclick="directory()">Browse groups</button></div>'+versions.map(([key,c])=>'<div class=item><div><b>'+termName(c)+'</b><small>'+esc(c.name||'Original BUC timetable')+' · '+Object.keys(c.groups).length+' groups</small></div>'+(account.local?'<button onclick="publishFile(\''+key+'\')">Download to publish</button>':key===activeID?'<span class=tag>Active</span>':'<button onclick="switchTerm(\''+key+'\')">Use schedule</button>')+'</div>').join('')+'<output class=danger></output></div>')
  dlg.scrollTop=0
 }
 function editSchedule(copy){
@@ -155,14 +156,14 @@ async function saveSchedule(){
   times.push(''+r.day+r.start+r.len+r.type)
  }
  const id=crypto.randomUUID(),c={year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'Schedule '+(Object.keys(schoolTerms).length+1),groups}
- if(!confirm('Save '+termName(c)+' with '+Object.keys(groups).length+' groups and '+draftRows.length+' meetings? '+(calendarWarnings.length?'Some files failed to import. ':'')+'Review the timetable before using it.'))return
+ if(!confirm((account.publisher?'Publish this version to the public repository? It will stay inactive until you activate it. ':'')+'Save '+termName(c)+' with '+Object.keys(groups).length+' groups and '+draftRows.length+' meetings? '+(calendarWarnings.length?'Some files failed to import. ':'')+'Review the timetable before using it.'))return
  try{if(!account.local)await publishSchedules({...schoolTerms,[id]:c},activeID)}catch(e){return calError.textContent=e.message}
- schoolTerms[id]=c;calendarFiles=[];draftRows=[];manager(true)
+ schoolTerms[id]=c;calendarFiles=[];draftRows=[];if(account.publisher)dlg.close();else manager(true)
 }
 async function switchTerm(id){
  if(!account.admin)return
  if(!confirm('Change the active schedule for every advisor? Current plans are saved separately. New schedules start with automatic plans using existing student histories. Review levels, grades and groups before printing.'))return
- try{await writeQueue;if(saveError)return alert('Check unsaved changes before switching.');await publishSchedules(schoolTerms,id);location.reload()}catch(e){dlg.querySelector('output').textContent=e.message}
+ try{await writeQueue;if(saveError)return alert('Check unsaved changes before switching.');await publishSchedules(schoolTerms,id);if(account.publisher)dlg.close();else location.reload()}catch(e){const out=dlg.open?dlg.querySelector('output'):document.getElementById('publishStatus');if(out)out.textContent=e.message;else alert(e.message)}
 }
 function loadTermPlans(){
  for(const a of data){

@@ -1,0 +1,131 @@
+// The owner profile is independent of local advisor profiles. Only OAuth transaction
+// state and a short-lived PKCE verifier cross the GitHub redirect.
+const publisher=(()=>{
+ const home='https://magz2077.github.io/buc-academic-planner/web/'
+ const repo='Magz2077/buc-academic-planner',owner=373907323
+ const endpoint='https://buc-advising-ma26.mahmoud-adel-1748.chatgpt.site/publisher'
+ const file='/repos/'+repo+'/contents/web/shared.json'
+ const bytes64=bytes=>btoa(Array.from(bytes,x=>String.fromCharCode(x)).join(''))
+ const url64=bytes=>bytes64(bytes).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+ const nonce=()=>url64(crypto.getRandomValues(new Uint8Array(32)))
+ let token,sha,slug,busy=false,active,commit
+ async function exchange(payload){
+  const res=await fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  const result=await res.json()
+  if(!res.ok)throw Error(result.error||'Unable to connect GitHub.')
+  return result
+ }
+ async function github(path,body){
+  if(!token)throw Error('Sign in with GitHub first.')
+  const res=await fetch('https://api.github.com'+path,{method:body?'PUT':'GET',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
+  if(!res.ok)throw Error(({401:'GitHub authorization expired. Reopen Admin to sign in again.',409:'The schedule changed in another tab. Reload before publishing.',422:'GitHub rejected the change. Reload to check the latest schedule.',403:'Check GitHub App access to repository contents.',404:'Install the app on buc-academic-planner, then try again.'})[res.status]||'GitHub request failed. Check your connection and retry.')
+  return res.json()
+ }
+ function begin(action){
+  const flow={state:nonce(),verifier:nonce(),action,started:Date.now()}
+  sessionStorage.setItem('plannerGitHub',JSON.stringify(flow))
+  return flow
+ }
+ function register(){
+  const flow=begin('register')
+  const form=document.createElement('form')
+  form.method='POST'
+  form.action='https://github.com/settings/apps/new?state='+flow.state
+  const input=document.createElement('input')
+  input.type='hidden';input.name='manifest'
+  input.value=JSON.stringify({name:'BUC Planner Magz2077',url:home,redirect_url:home,callback_urls:[home],setup_url:home+'?admin=installed',public:false,hook_attributes:{active:false},default_permissions:{contents:'write'},default_events:[],request_oauth_on_install:false})
+  form.append(input);document.body.append(form);form.submit()
+ }
+ async function authorize(client){
+  const flow=begin('authorize')
+  const challenge=url64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(flow.verifier))))
+  location.assign('https://github.com/login/oauth/authorize?'+new URLSearchParams({client_id:client,redirect_uri:home,state:flow.state,code_challenge:challenge,code_challenge_method:'S256',login:'Magz2077'}))
+ }
+ function entryScreen(){
+  gateTitle.textContent='Administrator · Magz2077'
+  gateMsg.textContent=''
+  gate.querySelector('p').textContent='Manage shared semester schedules with your GitHub account. No advisor profile required.'
+  gateActions.innerHTML='<div id="ownerActions"></div><p><a href="./" class="backLocal">Back to advisor profiles</a></p>'
+  return gateActions.querySelector('#ownerActions')
+ }
+ function install(panel){
+  panel.innerHTML='<p>Choose <b>Only select repositories</b> and select <b>buc-academic-planner</b>. Return here after installing.</p><a href="https://github.com/apps/'+encodeURIComponent(slug)+'/installations/new">Install GitHub App</a><p><a href="?admin=1">Continue to sign in</a></p>'
+ }
+ async function open(params){
+  const panel=entryScreen()
+  panel.textContent='Checking GitHub connection…'
+  history.replaceState(null,'','?admin=1')
+  try{
+   if(params.has('error'))throw Error('GitHub authorization was cancelled. Try again when ready.')
+   if(params.has('code')){
+    const flow=JSON.parse(sessionStorage.getItem('plannerGitHub')||'null')
+    sessionStorage.removeItem('plannerGitHub')
+    if(!flow||flow.state!==params.get('state')||Date.now()-flow.started>3600000)throw Error('Sign-in expired. Restart in the same browser tab.')
+    const result=await exchange({action:flow.action,code:params.get('code'),verifier:flow.verifier})
+    if(flow.action==='register'){slug=result.slug;return install(panel)}
+    token=result.token
+    const user=await github('/user')
+    if(user.id!==owner)throw Error('Only Magz2077 can manage schedules.')
+    const access=await github('/repos/'+repo)
+    if(!access.permissions?.push||access.owner?.id!==owner)throw Error('Install the app with write access to buc-academic-planner.')
+    const contents=await github(file+'?ref=main')
+    if(!contents.content)throw Error('Schedule file could not be loaded.')
+    const calendar=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(contents.content),c=>c.charCodeAt(0))))
+    sha=contents.sha;active=calendar.active
+    return boot({name:'Magz2077',user:'github-'+owner,admin:true,publisher:true,records:[],calendar,rev:1})
+   }
+   const config=await exchange({action:'config'})
+   if(config.setup){
+    panel.innerHTML='<p><b>One-time setup</b></p><p>Sign in as Magz2077 on GitHub and create the private app. Install it only on <b>buc-academic-planner</b>. GitHub requires Contents read and write permission to publish schedules.</p><button class="primary">Set up with GitHub</button>'
+    panel.querySelector('button').onclick=register
+   }else{
+    slug=config.slug
+    panel.innerHTML='<button class="primary">Sign in with GitHub</button><p><button class="plain">Install or review app access</button></p>'
+    panel.querySelector('button').onclick=()=>authorize(config.client)
+    panel.querySelector('.plain').onclick=()=>install(panel)
+   }
+  }catch(e){
+   token=null
+   panel.innerHTML='<a href="?admin=1">Return to Admin</a>'
+   gateMsg.textContent=e.message
+  }
+ }
+ function renderAdmin(){
+  const current=schoolTerms[active]||baseCalendar
+  const versions=[[fallID,baseCalendar],...Object.entries(schoolTerms)]
+  const area=document.getElementById('plannerContent')
+  area.innerHTML='<div class="row heading between"><div><small>GitHub · Magz2077</small><h1>Admin dashboard</h1></div><button class=primary onclick="manager()">Manage schedules</button></div><article class="profile"><small>Active schedule on main</small><h2>'+termName(current)+' · '+esc(current.name||'Original BUC timetable')+'</h2><p>'+Object.keys(current.groups).length+' groups · '+timeRows(current.groups).length+' meetings</p><div class=row><button onclick="editSchedule(true)">Edit a copy</button><button onclick="editSchedule(false)">New schedule</button><button onclick="directory()">Browse groups</button></div></article><h2>Semester schedules</h2><article class="batch profile"><p>Use Manage schedules to import JSON or timetable PDFs. Saving adds a public version. Choose Make active to switch the schedule for all advisors.</p><div id=adminVersions></div><p role=status id=publishStatus></p><a href="https://github.com/'+repo+'/actions" target="_blank" rel="noopener">View GitHub Pages deployment</a></article>'
+  versions.reverse().forEach(([id,c])=>{
+   const row=document.createElement('div')
+   row.className='item'
+   row.innerHTML='<div><b>'+esc(c.name||'Original BUC timetable')+'</b><small>'+termName(c)+' · '+Object.keys(c.groups).length+' groups</small></div>'+(id===active?'<span class=tag>Active</span>':'<button>Make active</button>')
+   if(id!==active)row.querySelector('button').onclick=()=>switchTerm(id)
+   area.querySelector('#adminVersions').append(row)
+  })
+  if(commit)area.querySelector('#publishStatus').textContent='Saved to GitHub · '+commit.slice(0,7)+'. Advisors can reload once GitHub Pages finishes deploying.'
+  term.textContent=termName(current)
+ }
+ function mount(){
+  document.body.classList.add('ownerMode')
+  document.querySelector('header nav').hidden=true
+  accountName.textContent='Admin · Magz2077'
+  accountName.onclick=()=>modal('Administrator','<p>Connected to GitHub as Magz2077. This dashboard only manages public schedules. Student data stays in each advisor’s browser.</p><a href="./">Return to advisor profiles</a>')
+  renderAdmin()
+ }
+ async function save(terms,id){
+  if(busy)throw Error('A schedule is already being saved.')
+  const bytes=new TextEncoder().encode(JSON.stringify({terms,active:id}))
+  if(bytes.length>1000000)throw Error('Shared schedules exceed the 1 MB file limit.')
+  busy=true
+  try{
+   const result=await github(file,{sha,branch:'main',message:active===id?'Add a semester schedule':'Activate semester schedule',content:bytes64(bytes)})
+   sha=result.content.sha;commit=result.commit.sha
+   Object.assign(schoolTerms,terms)
+   active=activeID=id
+   currentCalendar=schoolTerms[id]||baseCalendar
+   timetable=currentCalendar.groups
+   renderAdmin()
+  }finally{busy=false}
+ }
+ return {open,mount,save}
+})()

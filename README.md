@@ -10,9 +10,13 @@ The full planner runs on GitHub Pages. Choose Create profile and use a unique lo
 
 Use Advisor → Download encrypted backup regularly. Restore backup opens the records and plans under an unused profile name using the original password. Keep PDFs separately. Site data removal, browser storage eviction and private browsing may erase local records. Passwords cannot be recovered. The earlier hosted app uses a separate database. Its records do not sync with this edition.
 
-## Shared schedule
+## Administrator
 
-Open Schedules → Prepare schedule for GitHub. Import or edit a timetable, save the draft, then select Download to publish for the intended active schedule. A maintainer must replace web/shared.json on main and allow the Pages deployment to finish. Refresh the planner to use the new timetable. Only upload public schedule data. Never commit student records, transcripts, passwords or backups.
+Open [Admin](https://magz2077.github.io/buc-academic-planner/web/?admin=1) directly. The administrator profile is tied to the numeric GitHub ID of Magz2077 and is independent of local student records. On first use, select Set up with GitHub, create the private app under Magz2077, then install it on buc-academic-planner only. GitHub requires repository Contents read and write access. Return to Admin and choose Sign in with GitHub. No advisor profile or ChatGPT login is needed.
+
+The existing hosted worker provides the GitHub App code exchange at /publisher. It stores the app client secret server-side. The Pages app keeps the GitHub user token in memory for the current page. Refreshing requires another GitHub sign-in. Use a trusted browser and restrict access to this Pages origin. Never commit credentials or personal data.
+
+Manage schedules accepts schedule JSON or PDF imports. Saving publishes an inactive copy to web/shared.json on main. Select Make active to switch the semester for everyone. Reload advisor profiles once Pages has finished deploying. The admin interface does not upload student records. Shared schedules and their names are public. If a save detects another revision, reload and review before retrying.
 
 ## Advisor dashboard
 

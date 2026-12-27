@@ -10,3 +10,22 @@ node_modules/
 *.xlsx
 *.csv
 *.buc
+
+# Keep local records, exports and credentials out of commits.
+*.pem
+*.key
+*.p12
+*.pfx
+*.buc.*
+*.BUC
+*.xls
+*.xlsm
+*.tsv
+*.db
+*.db-*
+*.log
+backups/
+statements/
+student-data/
+credentials.json
+secrets.json

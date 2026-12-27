@@ -2,7 +2,7 @@
 const semesterView=(()=>{
  const colors={L:['#e0f3ef','#00685e','#0f9985'],T:['#e7effe','#254d98','#4778d5'],B:['#f3eafd','#6b398f','#9956be']}
  const numeric=(a,b)=>a.localeCompare(b,'en',{numeric:true})
- const titleOf=k=>review[k]?.split(' • ')[0]||courses[codes.indexOf(k)]?.[1]||k
+ const titleOf=k=>review[k]?.split(' • ')[0]||courses[codes.indexOf(k)]?.[1]||'Course pending review'
  function layout(c,g){
   const events=timeRows({[g]:c.groups[g]}).sort((a,b)=>a.day-b.day||a.start-b.start||b.len-a.len||numeric(a.code,b.code))
   const days=calDays.map(()=>[])
@@ -17,8 +17,8 @@ const semesterView=(()=>{
  }
  function sheet(c,g,status){
   const {events,counts,subjects}=layout(c,g)
-  const total=counts.reduce((a,b)=>a+b,0),rh=Math.max(65,Math.floor(522/total)),bottom=204+rh*total
-  const lines=Math.ceil(subjects.length/3),height=Math.max(990,bottom+116+lines*31)
+  const total=counts.reduce((a,b)=>a+b,0),rh=Math.max(110,Math.floor(724/total))
+  const height=Math.max(990,204+rh*total+62)
   const ink='#142f42',muted='#465e70',teal='#00786e'
   let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 '+height+'" role="img" aria-label="'+esc(g+' weekly schedule')+'" font-family="Arial, sans-serif">'
   const rect=(x,y,w,h,fill,r=0)=>out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>'
@@ -28,6 +28,25 @@ const semesterView=(()=>{
   }
   const measure=document.createElement('canvas').getContext('2d')
   measure.font='bold 20px Arial'
+  function eventTitle(e,x,cy,w,fg){
+   const label=titleOf(e.code)+(review[e.code]?' *':'')
+   const max=w-23
+   let size=e.len===1?17:20,rows
+   for(;size>=13;size--){
+    rows=[]
+    for(const word of label.split(/\s+/)){
+     const combined=rows.length?rows.at(-1)+' '+word:word
+     if(!rows.length||measure.measureText(combined).width*size/20>max)rows.push(word)
+     else rows[rows.length-1]=combined
+    }
+    if(rows.length*(size+2)+24<=rh-16&&rows.every(line=>measure.measureText(line).width*size/20<=max*1.11))break
+    if(size===13)break
+   }
+   const step=Math.min(size+2,(rh-36)/rows.length)
+   const top=cy+(rh-rows.length*step-23)/2+size-2
+   rows.forEach((line,i)=>txt(x+w/2,top+i*step,line,size,fg,700,'middle',max))
+   txt(x+w/2,top+rows.length*step+4,calTypes[e.type],16,fg,400,'middle')
+  }
   rect(0,0,1400,height,'white')
   rect(42,32,7,82,teal,3)
   txt(68,53,'BUC   /   FACULTY OF ENGINEERING',17,teal,700)
@@ -50,15 +69,9 @@ const semesterView=(()=>{
     const x=142+e.start*152,w=e.len*152,cy=y+e.lane*rh
     const [bg,fg,edge]=colors[e.type]
     rect(x+4,cy+4,w-9,rh-9,bg,7);rect(x+4,cy+8,4,rh-17,edge,2)
-    txt(x+w/2,cy+rh/2-3,e.code,19,fg,700,'middle',w-24)
-    txt(x+w/2,cy+rh/2+19,calTypes[e.type],16,fg,500,'middle')
+    eventTitle(e,x,cy,w,fg)
    }
    y+=h
-  })
-  txt(42,bottom+35,'COURSE KEY',16,teal,700)
-  subjects.forEach((k,i)=>{
-   const x=42+i%3*444,yy=bottom+68+31*Math.floor(i/3)
-   txt(x,yy,k,16,ink,700,'start',92);txt(x+100,yy,titleOf(k)+(review[k]?' *':''),16,muted,400,'start',322)
   })
   rect(42,height-54,1316,1,'#cedde2')
   const note=[g==='Online Courses'?'Online meetings are alternatives.':total>6?'Simultaneous meetings appear in separate rows.':'',subjects.some(k=>review[k])?'* Reference only. Verify with the department.':''].filter(Boolean).join(' ')
@@ -104,9 +117,10 @@ const semesterView=(()=>{
    get('.svAll').textContent='Download '+choices.length+' groups as one PDF'
    get('.svAll').hidden=choices.length<2
    mode.textContent=list?'Grid view':'List view'
-   body.innerHTML=list?'<div class=svList><h3>'+esc(group)+' · '+esc(termName(c))+'</h3>'+calDays.map((day,d)=>events.some(e=>e.day===d)?'<h4>'+day+'</h4>'+events.filter(e=>e.day===d).map(e=>'<div style="border-color:'+colors[e.type][2]+'"><b>'+periods[e.start]+' – '+periods[e.start+e.len]+'</b><span>'+esc(e.code)+' · '+calTypes[e.type]+'</span><small>'+esc(titleOf(e.code))+'</small></div>').join(''):'').join('')+'</div>':sheet(c,group,status).svg
+   body.innerHTML=list?'<div class=svList><h3>'+esc(group)+' · '+esc(termName(c))+'</h3>'+calDays.map((day,d)=>events.some(e=>e.day===d)?'<h4>'+day+'</h4>'+events.filter(e=>e.day===d).map(e=>'<div style="border-color:'+colors[e.type][2]+'"><b>'+periods[e.start]+' – '+periods[e.start+e.len]+'</b><span>'+esc(titleOf(e.code))+'</span><small>'+calTypes[e.type]+'</small></div>').join(''):'').join('')+'</div>':sheet(c,group,status).svg
    const flags=subjects.map(k=>[k,review[k]||notes[k]||(k==='ELC369'&&group==='3 CES B'?'Lecture only • tutorial unconfirmed':'')]).filter(([,n])=>n)
-   if(flags.length)body.insertAdjacentHTML('beforeend','<div class=notice>'+flags.map(([k,n])=>esc(k+' · '+n)).join('<br>')+'</div>')
+   const noteFor=(k,n)=>['ELC461','ELC491'].includes(k)?'Verify the course code against the bylaw.':k==='Review-SI'?'The source shares a code with Human Rights.':review[k]?n.split(' • ')[1]:n
+   if(flags.length)body.insertAdjacentHTML('beforeend','<div class=notice>'+flags.map(([k,n])=>esc(titleOf(k)+' · '+noteFor(k,n))).join('<br>')+'</div>')
    msg.textContent=''
   }
   function filter(){

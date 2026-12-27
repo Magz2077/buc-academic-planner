@@ -100,3 +100,16 @@ for(const g of Object.keys(baseCalendar.groups)){
 }
 `,browser)
 console.log('Shared timetable meeting counts and overlap layout passed')
+browser.document={createElement:()=>({getContext:()=>({measureText:value=>({width:value.length*11})})})}
+vm.runInContext(`
+for(const g of Object.keys(baseCalendar.groups)){
+ const svg=semesterView.sheet(baseCalendar,g,'Active').svg
+ const labels=svg.replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ')
+ for(const k of Object.keys(baseCalendar.groups[g])){
+  const name=review[k]?.split(' • ')[0]||courses[codes.indexOf(k)][1]
+  assert(labels.includes(esc(name)),g+' missing '+name)
+  assert(!labels.includes(k),g+' displays '+k)
+ }
+}
+`,browser)
+console.log('Full course names verified in all shared groups')

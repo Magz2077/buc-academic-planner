@@ -16,7 +16,8 @@ configureAcademics()
 function ancestors(k){
  if(ancestryCache.has(k))return ancestryCache.get(k)
  const visited=[]
- for(let p=courseAt(k)?.[2];p&&!visited.includes(p);p=courseAt(p)?.[2])visited.push(p)
+ function visit(key){for(const p of [...requiredCodes(key),...(extended(key).any||[])])if(!visited.includes(p)){visited.push(p);visit(p)}}
+ visit(k)
  ancestryCache.set(k,visited)
  return visited
 }
@@ -28,7 +29,7 @@ function priority(i,j){
  return Number(s.f.includes(codes[j]))-Number(s.f.includes(codes[i]))||unlockCount(codes[j])-unlockCount(codes[i])||rank(i)-rank(j)||i-j
 }
 function degree(a){
- const done=new Set(a.pass),planned=new Set((a.plan||[]).map(i=>codes[i]))
+ const passed=passedSet(a),done=new Set(passed),planned=new Set((a.plan||[]).map(i=>codes[i]))
  const slots=maps[a.d].flatMap((row,t)=>row.map(key=>{
   const [,title,hours,req]=mapRow(key,a.d)
   let k=key
@@ -41,8 +42,14 @@ function degree(a){
    const matched=[...done,...planned].find(matches)
    if(matched){k=matched;done.delete(k);planned.delete(k)}
   }
-  const pass=a.pass.includes(k),taken=(a.plan||[]).includes(codes.indexOf(k))
-  const blocked=ancestors(k).filter(x=>!a.pass.includes(x))
+  const pass=passed.has(k),taken=(a.plan||[]).includes(codes.indexOf(k))
+  const blocked=[]
+  function check(key){
+   const any=extended(key).any||[]
+   for(const p of [...requiredCodes(key),...(any.some(v=>passed.has(v))?[]:any)])
+    if(!passed.has(p)&&!blocked.includes(p)){blocked.push(p);check(p)}
+  }
+  check(k)
   const status=pass?'Passed':taken?'Planned':a.f.includes(k)?'Failed':blocked.length?'Blocked':'Remaining'
   return {key,k,term:t+1,title:courseAt(k)?.[1]||title,hours:courseAt(k)?.[7]??hours,req:courseAt(k)?.[2]||req,status,blocked}
  }))
@@ -51,7 +58,9 @@ function degree(a){
  return {slots,total,earned,count:completed.length,left:slots.length-completed.length}
 }
 function forecast(a,model=degree(a)){
- const passed=new Set([...a.pass,...(a.plan||[]).map(i=>codes[i])])
+ const passed=new Set([...passedSet(a),...(a.plan||[]).map(i=>codes[i])])
+ function equivalents(){for(const [k,r] of Object.entries(settings.advanced||{}))if(r.equal?.some(x=>passed.has(x)))passed.add(k)}
+ equivalents()
  const pending=model.slots.filter(x=>!passed.has(x.k))
  const now=(+a.level-1)*2+currentCalendar.semester
  const load=a.g<policy.threshold?policy.low:policy.normal
@@ -61,12 +70,27 @@ function forecast(a,model=degree(a)){
   const term=now+step,semester=(term-1)%2+1
   const offered=Object.values(schoolTerms).filter(c=>+c.year===year&&c.semester===semester)
   const known=offered.length===1?offered[0]:null
-  const earned=model.earned+sum(a.plan||[])+future.reduce((n,f)=>n+f.hours,0)
-  const list=pending.filter(x=>(x.term<=term||x.key[0]==='U'||x.key[0]==='P'&&term>=(slotPool(a.d,x.key)==='P3'?7:9))&&(!isProject(x.k)||earned>=requiredProjectHours(a.d))&&(!x.req||passed.has(x.req))&&(x.key.length===2|| (known?Object.entries(known.groups).some(([g,v])=>(!/^\d/.test(g)||g.includes(a.d))&&v[x.k]?.length):x.term%2===term%2)))
+  if(a.summerPass&&semester===1){passed.add(a.summerPass);equivalents()}
+  const earned=model.earned+(a.summerPass&&passed.has(a.summerPass)?courseAt(a.summerPass)[7]:0)+sum(a.plan||[])+future.reduce((n,f)=>n+f.hours,0)
+  for(let j=pending.length-1;j>=0;j--)if(passed.has(pending[j].k))pending.splice(j,1)
+  if(!pending.length)break
+  const list=pending.filter(x=>(x.term<=term||x.key[0]==='U'||x.key[0]==='P'&&term>=(slotPool(a.d,x.key)==='P3'?7:9))&&(!isProject(x.k)||earned>=requiredProjectHours(a.d))&&!ruleProblem(x.k,a,passed,Math.ceil(term/2),earned,true)&&(x.key.length===2|| (known?Object.entries(known.groups).some(([g,v])=>(!/^\d/.test(g)||g.includes(a.d))&&v[x.k]?.length):x.term%2===term%2)))
   list.sort((x,y)=>Number(y.status==='Failed')-Number(x.status==='Failed')||Number(x.key.length===2)-Number(y.key.length===2)||unlockCount(y.k,a)-unlockCount(x.k,a)||x.term-y.term)
   let hours=0,items=[]
-  for(const x of list)if(hours+x.hours<=load){items.push(x);hours+=x.hours;pending.splice(pending.indexOf(x),1)}
+  for(const x of list){
+   const bundle=new Set()
+   function collect(y){
+    if(!y)return false
+    if(bundle.has(y)||items.includes(y))return true
+    bundle.add(y)
+    return (extended(y.k).co||[]).every(k=>passed.has(k)||collect(list.find(z=>z.k===k)))
+   }
+   if(!collect(x)||hours+[...bundle].reduce((n,y)=>n+y.hours,0)>load)continue
+   for(const y of bundle){items.push(y);hours+=y.hours;pending.splice(pending.indexOf(y),1)}
+  }
   items.forEach(x=>passed.add(x.k))
+  equivalents()
+  for(let j=pending.length-1;j>=0;j--)if(passed.has(pending[j].k))pending.splice(j,1)
   future.push({term,year,items,hours,known:!!known})
   if(step>=6&&future.slice(-4).every(f=>!f.items.length))break
  }
@@ -81,6 +105,7 @@ function riskTags(a){
  if(!a.plan?.length)return tags
  const f=forecast(a)
  if(f.delay||f.pending.length)tags.push('Delay risk')
+ if(a.rollover)tags.push('Check semester')
  return tags
 }
 function insightHeader(title){
@@ -116,7 +141,7 @@ function shortfall(){
  const room=limit()-sum(s.plan),rows=available().filter(i=>!s.plan.includes(i)&&!s.pass.includes(codes[i])).sort(priority)
  const groups=new Map()
  for(const i of rows){
-  const c=courses[i],why=c[2]&&!s.pass.includes(c[2])?'Requires '+c[2]:reason(i,s.plan)||'Fits now'
+  const c=courses[i],why=reason(i,s.plan)||'Fits now'
   if(!groups.has(why))groups.set(why,[])
   const swap=why==='No conflict-free group'||why==='Credit limit exceeded'?s.plan.filter(j=>!s.pins?.[j]&&!reason(i,s.plan.filter(x=>x!==j))):[]
   const title='<b>'+c[0]+' · '+esc(c[1])+'</b><small>'+c[7]+' CH · '+unlockCount(c[0])+' downstream requirements'+(s.f.includes(c[0])?' · Retake':'')+'</small>'
@@ -130,5 +155,5 @@ function swapCourse(i,j){
  const p=s.plan.filter(x=>x!==j)
  if(reason(i,p)||s.pins?.[j])return
  if(j>=0&&!confirm('Replace '+codes[j]+' with '+codes[i]+'?'))return
- delete s.variant;s.plan=[...p,i];dlg.close();render()
+ delete s.variant;s.plan=addBundle(i,p).next;dlg.close();render()
 }

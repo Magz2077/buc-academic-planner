@@ -27,9 +27,9 @@ function poolFor(d,k){
 function slotPool(d,k){return k.length!==2?'':k[0]==='U'?'U':'P'+mapRow(k,d)[0][3]}
 function academicIssue(i,p,a=s){
  const c=courses[i],k=c[0],d=a.d,term=termFor(i,d),now=termNow(a)
- if(a.pass.includes(k))return 'Passed'
+ if(passedSet(a).has(k))return 'Passed'
  if(c[9]&&c[9]!==d)return 'Different department'
- if(c[2]&&!a.pass.includes(c[2]))return 'Pass '+c[2]+' first'
+ const why=ruleProblem(k,a);if(why)return why
  if(isProject(k)&&+a.hours<requiredProjectHours(d))return 'Project requires '+requiredProjectHours(d)+' passed CH'
  if(term>now)return 'Available from term '+term
  if(!term){
@@ -52,45 +52,11 @@ function validatePlan(a){
    if(why)return codes[i]+' · '+why
    seen.push(i)
   }
+  if(missingCoreq(a,seen))return missingCoreq(a,seen)
   if(sum(seen)>limit())return 'Credit limit exceeded'
   if(!solve(seen))return 'Check meeting conflicts'
   return ''
  })
-}
-// Search combinations, ranking retakes before credit load and downstream requirements.
-function optimizeCredits(){
- const fixed=[]
- for(const i of s.plan||[])if(s.pins?.[i]&&!reason(i,fixed))fixed.push(i)
- const cap=limit(),list=available().filter(i=>!fixed.includes(i)&&opts(i).length&&!academicIssue(i,fixed)).sort(priority)
- const score=list.map(i=>100*unlockCount(codes[i])+((termOf(i)||99)<=termNow(s)?30+termNow(s)-termOf(i):0))
- const failures=[0]
- for(let j=list.length-1;j>=0;j--){
-  failures.unshift(failures[0]+Number(isRetake(s,list[j])))
- }
- let top=fixed,rank=[-1,-1,-1,-1],visits=0,shortlist=[]
- function walk(n,p,h,f,w,core){
-  if(++visits>4500||f+failures[n]<rank[0]||f+failures[n]===rank[0]&&core+list.length-n<rank[1])return
-  const value=[f,core,h,w],different=value.findIndex((v,i)=>v!==rank[i])
-  if(different>=0&&different<3&&value[different]>rank[different])shortlist=[]
-  if(different>=0&&value[different]>rank[different]){rank=value;top=p}
-  if(f===rank[0]&&core===rank[1]&&h===rank[2]&&(!n||p.at(-1)===list[n-1])){
-   shortlist.push({p,w});shortlist.sort((a,b)=>b.w-a.w);shortlist.length=Math.min(10,shortlist.length)
-  }
-  if(n===list.length||h===cap)return
-  const i=list[n]
-  if(!reason(i,p))walk(n+1,[...p,i],h+courses[i][7],f+Number(isRetake(s,i)),w+score[n],core+Number(!!termOf(i)))
-  walk(n+1,p,h,f,w,core)
- }
- walk(0,fixed,sum(fixed),0,0,0)
- // Resolve equally full plans by predicted graduation date, then prerequisites unlocked.
- let bestDelay=Infinity
- for(const {p} of shortlist){
-  const path=forecast({...s,plan:p})
-  const delay=path.pending.length*40+path.delay
-  if(delay<bestDelay){top=p;bestDelay=delay}
-  if(!delay)break
- }
- return top
 }
 let mapDraft
 function mapEditor(d='EEC',reset=true){

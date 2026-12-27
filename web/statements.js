@@ -28,7 +28,7 @@ async function storePDFs(pairs){
  if(!entries.length)return
  if(account.local)for(const row of entries)row[1]=await sealBytes(await row[1].arrayBuffer(),'PDF '+row[2])
  await pdfTransaction('readwrite',store=>{for(const [,file,key] of entries)store.put(file,key)})
- for(const [a,,key] of entries)a.pdfKey=key
+ for(const [a,,key] of entries){a.pdfKey=key;a.statementAt=Date.now();a.statementTerm=termName(currentCalendar)}
 }
 async function erasePDFs(records){
  const keys=records.map(a=>a.pdfKey).filter(Boolean)

@@ -5,7 +5,9 @@ function displayAnnouncement(){
 }
 function impact(a,c){
  const seen=a.meetings||[],changed=new Set()
+ for(const k of a.lms||[])if(!c.groups['Online Courses']?.[k]?.length)changed.add(k)
  for(const [page,k,t] of seen){
+  if(page==='Online Courses'){if(!c.groups[page]?.[k]?.length)changed.add(k);continue}
   const next=c.groups[page]?.[k]||[]
   if(!next.includes(t)||page!=='Online Courses'&&next.some(n=>n.endsWith('L')===t.endsWith('L')&&!seen.some(([g,code,time])=>g===page&&code===k&&n===time)))changed.add(k)
  }
@@ -71,8 +73,9 @@ function adminRules(){
     seen.add(p)
    }
   }
+  if(cycle25(settings.advanced||{},catalog))return err.textContent='Circular advanced prerequisites'
   if(!confirm('Publish these settings to GitHub? Changed academic rules will flag existing plans for review.'))return
-  const config={curriculum:settings.curriculum,catalog,announcement:f.get('notice').trim()}
+  const config={...settings,rules:undefined,catalog,announcement:f.get('notice').trim()}
   if(Object.keys(rules).some(k=>rules[k]!==policyDefaults[k]))config.rules=rules
   const academics=x=>JSON.stringify([x.rules||{},x.catalog||{}])
   config.revision=academics(config)===academics(settings)?settings.revision||'':crypto.randomUUID()

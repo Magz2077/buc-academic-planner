@@ -4,6 +4,14 @@
 
 Plan a semester, review academic warnings, compare timetables and print advising forms. Complete official registration and approvals through the university.
 
+## Version 25
+
+- Filter the review queue, compare timetables and record overload decisions before finalization. Use individual or batch planning modes for balanced loads, credit maximization, graduation or recovery.
+- LMS courses count toward credits and appear below the weekly grid. They use no campus time or preferred group. Calendar exports repeat weekly and may need holiday adjustments.
+- Check recovery and graduation estimates against official results. The generator searches a limited number of combinations. Group demand covers the current profile only.
+- Review semester changes and historical statements. Recover deleted students from the recycle bin. Protect downloaded student packages as confidential files.
+- Administrators can maintain additional eligibility rules and group capacities. Publishing these settings is separate from releasing the application.
+
 ## Getting started
 
 1. Choose **Create profile** on a trusted device. Use a long, unique password and keep it in a password manager.
@@ -19,7 +27,7 @@ Choose **Preview** or **Download PDF** beside Weekly timetable for a single stud
 Student records and uploaded PDFs are encrypted in your browser. They do not sync across devices. Upload preferences such as advisor name and group stay in browser settings.
 
 - Choose **Advisor → Download encrypted backup** regularly and before clearing browser data or changing devices. Store backups in a university-approved private location.
-- Keep original PDFs separately. Backups include records and plans only.
+- Keep original PDFs separately. Choose whether to include current and archived PDFs in encrypted backups.
 - Use **Restore backup** with the original password and an unused profile name. Lost passwords cannot be recovered.
 - Lock your profile and close other planner tabs when finished. Avoid private browsing for records you need to keep.
 - Never put student information, backups, passwords or credentials in this public repository, issues or screenshots. Use fictional examples when reporting problems.

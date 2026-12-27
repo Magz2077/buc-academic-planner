@@ -59,8 +59,8 @@ function newStatement(){
 async function replaceRecord(old,b,file,index){
  if(!file||!editable(old)||b.id!==old.id||!data.includes(old))return
  const gone=old.pass.filter(k=>!b.pass.includes(k))
- if(!confirm('Replace the statement for '+b.id+'? CGPA '+old.g+' → '+b.g+' · Passed CH '+old.hours+' → '+b.hours+'. Previously passed results removed: '+(gone.join(', ')||'none')+'. The old PDF will be replaced. The current plan will be archived and a new draft generated.'))return
- Object.assign(b,{advisorNote:old.advisorNote,termPlans:old.termPlans,preferences:old.preferences,ruleVersion:settings.revision||'',request:old.request||0,pins:{},stage:'',versions:[{when:Date.now(),state:JSON.parse(snapshot(old)),before:{g:old.g,hours:old.hours,pass:old.pass,f:old.f}},...(old.versions||[])].slice(0,15)})
+ if(!confirm('Replace the statement for '+b.id+'? CGPA '+old.g+' → '+b.g+' · Passed CH '+old.hours+' → '+b.hours+'. Previously passed results removed: '+(gone.join(', ')||'none')+'. The old PDF will be archived locally. The current plan will be archived and a new draft generated.'))return
+ Object.assign(b,{statements:[...(old.statements||[]),...(old.pdfKey?[{pdfKey:old.pdfKey,at:old.statementAt||null,g:old.g,hours:old.hours,term:old.statementTerm||'Previous upload'}]:[])],statementAt:Date.now(),statementTerm:termName(currentCalendar),modified:Date.now(),advisorNote:old.advisorNote,termPlans:old.termPlans,preferences:old.preferences,ruleVersion:settings.revision||'',request:old.request||0,pins:{},stage:'',versions:[{when:Date.now(),state:JSON.parse(snapshot(old)),before:{g:old.g,hours:old.hours,pass:old.pass,f:old.f}},...(old.versions||[])].slice(0,15)})
  b.plan=asStudent(b,best);asStudent(b,optimize)
  const button=record.querySelector('button.primary'),output=err
  button.disabled=true
@@ -73,7 +73,7 @@ async function replaceRecord(old,b,file,index){
  if(index!==null)queue.splice(index,1)
  dlg.close();studentPage='overview';render()
  if(index!==null&&queue.length)reviewBatch()
- if(old.pdfKey)await erasePDFs([old]).catch(()=>alert('Update saved. The old attachment could not be removed from local storage.'))
+
 }
 async function packBytes(a,includeForm){
  const plan=asStudent(a,()=>{assigned=solve(a.plan);return semesterView.studentPlan()})

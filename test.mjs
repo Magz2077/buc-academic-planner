@@ -36,7 +36,7 @@ const browser=vm.createContext({
  dlg:{showModal(){},close(){},querySelectorAll(){return []}},window:{addEventListener(){}},
  Image:class{},PDFLib:{},account:{records:[{name:'Sample',id:'A',level:2,g:3,d:'EEC',home:'1 EEC B1',f:[]}],name:'Advisor',user:'user1'},saveRecords:()=>true
 })
-vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','dashboard','academic','curriculum','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
+vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','dashboard','academic','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
 loadTermPlans();assert.equal(stageOf(s),"Not planned");s.plan=best();render()
 const pinned=s.plan.find(i=>partKey(assigned[i],true)),key17=partKey(assigned[pinned],true)
 s.pins={[pinned]:[key17,'']}
@@ -92,7 +92,7 @@ console.log('GitHub App registration form passed')
 vm.runInContext(fs.readFileSync('web/semester.js','utf8')+'\n'+`
 for(const g of Object.keys(baseCalendar.groups)){
  const {events}=semesterView.layout(baseCalendar,g)
- assert.equal(events.length,Object.values(baseCalendar.groups[g]).flat().length)
+ assert.equal(events.length,g==='Online Courses'?0:Object.values(baseCalendar.groups[g]).flat().length)
  for(let i=0;i<events.length;i++){
   const a=events[i]
   for(const b of events.slice(i+1))if(a.day===b.day&&a.lane===b.lane)assert(a.start+a.len<=b.start)
@@ -230,3 +230,33 @@ assert.deepEqual(before24,codes.slice(0,before24.length))
 assert.equal(degree(a24).total,165)
 `,browser)
 console.log('Version 24 eligibility, retakes, electives, planning status, graduation risk, GPA and stable course IDs passed')
+vm.runInContext(`
+settings={}
+loadCurriculum()
+const a25={...demo24('EEC',3),mode:'maximum',request:2}
+a25.plan=asStudent(a25,best)
+const sol25=asStudent(a25,()=>solve(a25.plan))
+const online25=a25.plan.filter(i=>sol25[i].online)
+assert(online25.length)
+assert.equal(sum(a25.plan),21)
+for(const i of online25){
+ assert.equal(sol25[i].times.length,0)
+ assert.equal(sol25[i].mask,0n)
+ assert(!groupReport(a25,sol25).rows.some(row=>row.i===i))
+}
+assert.equal(planApproval(a25),'Pending')
+assert(finalProblem(a25))
+a25.overload={key:approvalKey(a25),state:'Approved'}
+assert.equal(finalProblem(a25),'')
+assert(finalProblem({...a25,rollover:true}))
+assert.equal(planApproval({...a25,g:3.1}),'Pending')
+const key25=codes[online25[0]]
+assert(impact({lms:[key25]},{groups:{}}).includes(key25))
+assert(!impact({lms:[key25]},currentCalendar).length)
+settings.advanced={ELC141:{any:['BAS011','ELC151'],co:['ELC151'],hours:36}}
+assert.equal(ruleProblem('ELC141',a25),'')
+assert(ruleProblem('ELC141',{...a25,hours:35}))
+assert(ruleProblem('ELC141',{...a25,pass:['BAS022']}))
+assert(asStudent(a25,()=>bundled(codes.indexOf('ELC141'),[])).includes(codes.indexOf('ELC151')))
+`,browser)
+console.log('Version 25 LMS exclusions, approvals, schedule impact, alternative prerequisites and corequisites passed')

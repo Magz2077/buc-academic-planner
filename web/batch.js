@@ -16,7 +16,7 @@ function pickGroups(){if(!editable())return;
   let current=partKey(assigned[i],lec)
   return '<label>'+(lec?'Lecture':'Section and lab')+'<select data-index="'+i+'" data-part="'+(lec?0:1)+'"><option value="">Automatic</option>'+[...entries].map(([k,v])=>'<option value="'+esc(k)+'" '+(s.pins?.[i]?.[lec?0:1]===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select><small>Current · '+esc(entries.get(current))+'</small></label>'
  }
- modal('Choose groups','<div class=batch><p class=entrynote>Choose a preferred group for each course type. Courses marked Failed use the retake group. A manual choice below takes priority. Automatic choices can move to avoid conflicts. Section and lab stay together.</p><div class=fields><label>Semester courses<select id=semesterHome>'+semesterSelect(s)+'</select></label><label>Failed courses (retakes)<select id=repeatHome>'+retakeSelect(s.retake,s.d)+'</select></label></div>'+s.plan.map(i=>'<details open><summary>'+(isRetake(s,i)?'Retake':'Semester')+' · '+codes[i]+' · '+courses[i][1]+'</summary><div class=fields>'+selector(i,true)+selector(i,false)+'</div></details>').join('')+'<div class=bottom><output id=groupMsg role=status></output><div class=row><button onclick="resetGroups()">All automatic</button><button class="primary end" id=applyGroups onclick="checkGroups(true)">Apply groups</button></div></div></div>')
+ modal('Choose groups','<div class=batch><p class=entrynote>Choose a preferred group for each course type. Courses marked Failed use the retake group. A manual choice below takes priority. Automatic choices can move to avoid conflicts. Section and lab stay together.</p><div class=fields><label>Semester courses<select id=semesterHome>'+semesterSelect(s)+'</select></label><label>Failed courses (retakes)<select id=repeatHome>'+retakeSelect(s.retake,s.d)+'</select></label></div>'+s.plan.map(i=>'<details open><summary>'+(isRetake(s,i)?'Retake':'Semester')+' · '+codes[i]+' · '+courses[i][1]+'</summary><div class=fields>'+(assigned[i].online?'LMS · No meeting time':selector(i,true)+selector(i,false))+'</div></details>').join('')+'<div class=bottom><output id=groupMsg role=status></output><div class=row><button onclick="resetGroups()">All automatic</button><button class="primary end" id=applyGroups onclick="checkGroups(true)">Apply groups</button></div></div></div>')
  dlg.querySelectorAll('select').forEach(el=>el.onchange=()=>checkGroups(false));dlg.scrollTop=0
 }
 function resetGroups(){dlg.querySelectorAll('select[data-index]').forEach(el=>el.value='');checkGroups(false)}
@@ -79,7 +79,7 @@ function reviewBatch(){
 async function saveBatch(){
  filterTA='';filterGroup='';deviationFilter='';let picked=queue.filter((r,n)=>r.checked&&!issue(r,n)),added=picked.map(({a})=>({...a,scheduleID:activeID,hours:+a.hours,level:+a.level,request:0,pins:{}}))
  if(!added.length)return
- for(let a of added)a.plan=asStudent(a,best)
+ for(let a of added){a.modified=Date.now();a.plan=asStudent(a,best)}
  const save=dlg.querySelector('button.primary')
  save.disabled=true
  try{
@@ -98,7 +98,7 @@ function batchHome(){
   return cache.get(key)
  })
  let list=data.map((a,i)=>!reports[i]||!matchesReport(reports[i],deviationFilter)?'':'<div class=item><input type=checkbox aria-label="Include '+esc(a.name)+'" data-student="'+i+'" '+(selectedIDs.has(a.id)?'checked':'')+' onchange="selectBatch()"><div><b>'+esc(a.name)+'</b><small>'+esc([a.id,warningLabel(a),a.ta,groupNames(a)].filter(Boolean).join(' · '))+' · '+a.d+' · '+(a.plan?.length?a.plan.length+' courses · '+sum(a.plan)+' CH':a.plan?'No courses selected':'Plan pending')+(Object.keys(a.pins||{}).length?' · Manual groups':'')+'</small>'+reportHTML(reports[i])+'</div>'+statementButton(a,i)+'<button class=smallbtn onclick="choose('+i+')">Open plan</button></div>').join('')
- modal('Batch plans','<div class=batch><div class=row><button onclick="uploadSettings(true)">Upload defaults</button><span class=muted>'+esc([uploadPrefs.ta,groupNames(uploadPrefs)].filter(Boolean).join(' · ')||'No defaults set')+'</span></div><label>Upload statements<input type=file multiple accept=".pdf,application/pdf" onchange="importBatch(this.files)"></label><p class=entrynote>Choose one PDF per student. Original PDFs stay in this browser when you save records.</p>'+(queue.length?'<button onclick="reviewBatch()">Resume statement review</button>':'')+'<div class=fields><label>Filter by advisor<select onchange="filterTA=this.value;batchHome()"><option value="">All advisors</option>'+[...new Set(data.map(a=>a.ta).filter(Boolean))].map(v=>'<option '+(v===filterTA?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label>Filter by group<select onchange="filterGroup=this.value;batchHome()">'+homeSelect(filterGroup).replace('No preference','All groups')+'</select></label></div>'+reportFilter(reports.filter(Boolean))+'<div class="row foot"><button class=plain onclick="selectBatch(true)">Select all visible</button><button class=plain onclick="selectBatch(false)">Clear</button><button id=useSaved onclick="previewDefaults()">Apply saved defaults</button><b class=end id=selCount></b></div>'+(list||'<p>No students match these filters.</p>')+'<div class=bottom><output id=batchMsg role=status></output><div class=row><button class=danger id=deleteChosen onclick="confirmRemoval(chosen(),true)">Delete selected</button><button id=prefButton onclick="groupPreferences()">Group preference</button><button id=regenerate onclick="regenerateBatch()">Generate plans</button><button onclick="bulkReview()">Finalize selected</button><button onclick="exportPacks(chosen(),false,this)">Timetables ZIP</button><button onclick="exportPacks(chosen(),true,this)">Packages ZIP</button><button id=combine class="primary end" onclick="exportSetup()">Combined PDF</button></div></div></div>')
+ modal('Batch plans','<div class=batch><div class=row><button onclick="uploadSettings(true)">Upload defaults</button><span class=muted>'+esc([uploadPrefs.ta,groupNames(uploadPrefs)].filter(Boolean).join(' · ')||'No defaults set')+'</span></div><label>Upload statements<input type=file multiple accept=".pdf,application/pdf" onchange="importBatch(this.files)"></label><p class=entrynote>Choose one PDF per student. Original PDFs stay in this browser when you save records.</p>'+(queue.length?'<button onclick="reviewBatch()">Resume statement review</button>':'')+'<div class=fields><label>Filter by advisor<select onchange="filterTA=this.value;batchHome()"><option value="">All advisors</option>'+[...new Set(data.map(a=>a.ta).filter(Boolean))].map(v=>'<option '+(v===filterTA?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label>Filter by group<select onchange="filterGroup=this.value;batchHome()">'+homeSelect(filterGroup).replace('No preference','All groups')+'</select></label></div>'+reportFilter(reports.filter(Boolean))+'<div class="row foot"><button class=plain onclick="selectBatch(true)">Select all visible</button><button class=plain onclick="selectBatch(false)">Clear</button><button id=useSaved onclick="previewDefaults()">Apply saved defaults</button><b class=end id=selCount></b></div>'+(list||'<p>No students match these filters.</p>')+'<div class=bottom><output id=batchMsg role=status></output><div class=row><button class=danger id=deleteChosen onclick="confirmRemoval(chosen(),true)">Delete selected</button><button id=prefButton onclick="groupPreferences()">Group preference</button><select id=batchMode25 aria-label="Planning mode"><option value="">Keep individual modes</option>'+Object.entries(modes25).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select><button id=regenerate onclick="regenerateBatch()">Generate plans</button><button onclick="bulkReview()">Finalize selected</button><button onclick="exportPacks(chosen(),false,this)">Timetables ZIP</button><button onclick="exportPacks(chosen(),true,this)">Packages ZIP</button><button id=combine class="primary end" onclick="exportSetup()">Combined PDF</button></div></div></div>')
  selectBatch();dlg.scrollTop=0
 }
 function chosen(){return data.filter(a=>selectedIDs.has(a.id))}
@@ -131,7 +131,7 @@ function applyPreference(){if(chosen().some(a=>!editable(a)))return;
 }
 function regenerateBatch(){if(chosen().some(a=>!editable(a)))return;
  if(chosen().some(a=>a.plan?.length)&&!confirm('Replace selected course plans? Manually fixed groups will be kept.'))return
- for(let a of chosen()){delete a.variant;a.plan=asStudent(a,best);asStudent(a,optimize)}
+ for(let a of chosen()){if(batchMode25.value)a.mode=batchMode25.value;delete a.variant;a.plan=asStudent(a,best);asStudent(a,optimize)}
  render();batchHome()
 }
 function exportSetup(){
@@ -198,14 +198,15 @@ function uploadSettings(batch=false){
 function confirmRemoval(records,batch){
  if(!records.length)return
  const label=records.length===1?'1 student':records.length+' students'
- modal('Delete '+label+'?','<div class=batch><p>This deletes the selected records and plans from your account and their attached PDFs from this device. University records and downloaded files stay unchanged.</p>'+records.map(a=>'<div class=item><div><b>'+esc(a.name)+'</b><small>'+esc(a.id)+'</small></div></div>').join('')+'<div class=bottom><output class=danger></output><div class=row><button onclick="'+(batch?'batchHome()':'edit()')+'">Cancel</button><button class="danger end" id=confirmDelete>Delete '+label+'</button></div></div></div>')
+ modal('Delete '+label+'?','<div class=batch><p>Move these records and attached PDFs to the recycle bin. Restore them from Dashboard. University records and downloaded files stay unchanged.</p>'+records.map(a=>'<div class=item><div><b>'+esc(a.name)+'</b><small>'+esc(a.id)+'</small></div></div>').join('')+'<div class=bottom><output class=danger></output><div class=row><button onclick="'+(batch?'batchHome()':'edit()')+'">Cancel</button><button class="danger end" id=confirmDelete>Delete '+label+'</button></div></div></div>')
  dlg.scrollTop=0
  dlg.querySelector('#confirmDelete').onclick=async e=>{
   const ids=new Set(records.map(a=>a.id)),remaining=data.filter(a=>!ids.has(a.id))
   try{
    e.currentTarget.disabled=true
-   if(!await saveRecords(remaining))throw Error()
-   try{await erasePDFs(records)}catch(error){await saveRecords(data);throw error}
+   const old=trash25
+   trash25=[...records.map(record=>({record,at:Date.now()})),...trash25]
+   if(!await saveRecords(remaining)){trash25=old;throw Error()}
   }catch{dlg.querySelector('output').textContent='Could not save changes. No records deleted.';return}
   for(const id of ids)priorPlans.delete(JSON.stringify([activeID,id]))
   data=remaining
@@ -266,7 +267,7 @@ function groupReport(a,solution){
   const target=preferredFor(a,i)
   if(!target)continue
   const o=actual[i],home=choices[a.d][i].find(v=>v.page===target&&!v.split)
-  if(o.page===target)continue
+  if(o.online||o.page===target||o.page==='Common Courses')continue
   const item={i,target,parts:[],conflict:false,manual:false,unavailable:false}
   for(const lecture of [true,false]){
    const match=t=>t.endsWith('L')===lecture

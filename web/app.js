@@ -106,7 +106,8 @@ for(let dep in choices)for(let [i,c] of courses.entries()){
   if(c[0]==='ELC369'&&page==='3 CES B'&&times.length===1)continue
   if(c[0]==='BASx61'&&times.length===1)continue
   let label=page.replace(/^\d (CES|EEC) |^Freshmen | Courses$/g,'')
-  for(let bundle of page==='Online Courses'?times.map(t=>[t]):[times])opts.push({page,label,times:bundle,mask:mask(bundle)})
+  if(page==='Online Courses')opts.push({page,label:'LMS',online:true,times:[],mask:0n})
+  else opts.push({page,label,times,mask:mask(times)})
  }
 }
 for(let dep in choices)for(let list of choices[dep]){
@@ -127,6 +128,8 @@ let assigned={}
 const partKey=(o,lecture)=>{const t=o.times.find(t=>t.endsWith('L')===lecture);return t?origin(o,t).page+'|'+o.times.filter(t=>t.endsWith('L')===lecture).join(','):''}
 const opts=i=>{
  let lock=s.pins?.[i],list=choices[s.d][i]
+ if(lock?.some(x=>x.startsWith('Online Courses|')))lock=null
+ if(s.avoidGroups?.length&&!lock)list=list.filter(o=>!o.times.some(t=>s.avoidGroups.includes(origin(o,t).page)))
  return lock?list.filter(o=>(!lock[0]||partKey(o,true)===lock[0])&&(!lock[1]||partKey(o,false)===lock[1])):list
 },group=i=>assigned[i]?.label||''
 const origin=(o,t)=>o.split?(t.endsWith('L')?o.lec:o.practical):o
@@ -181,15 +184,15 @@ function solve(plan,prefer={}){
  }
  return answer
 }
-function reason(i,p){
+function singleReason(i,p){
  let [k,,req,,,,,ch]=courses[i]
  const blocked=academicIssue(i,p);if(blocked)return blocked
  if(!opts(i).length)return k==='ELC369'&&s.d==='CES'?'Tutorial unconfirmed':k==='BASx61'?'Tutorial unconfirmed':'No verified section this semester'
- if(req&&!s.pass.includes(req))return 'Pass '+req+' first'
+
  if(sum(p)+ch>limit())return 'Credit limit exceeded'
  return solve([...p,i])?'':'No conflict-free group'
 }
-function best(){return optimizeCredits()}
+function best(){return search25()}
 function timesText(arr){return arr.map(t=>{let a=decode(t);return ['Sat','Sun','Mon','Tue','Wed','Thu'][a.day]+' '+(8+a.start)+':30–'+(8+a.start+a.len)+':30 '+a.type}).join(' · ')}
 function directory(page=''){
  semesterView.open(currentCalendar,page||s?.home)
@@ -198,14 +201,16 @@ function allocation(){
  const report=groupReport(s,assigned)
  modal('Planned groups','<p>'+esc(groupNames(s)||'No preferred group')+'</p>'+s.plan.map(i=>{
   const row=report.rows.find(r=>r.i===i)
-  return '<div class=foot><b>'+codes[i]+' · '+courses[i][1]+'</b>'+(row?' <span class="tag warn">Outside preferred group</span>':'')+(assigned[i].split?' <span class=tag>Split groups</span>':'')+assigned[i].times.map(t=>'<small><b>'+origin(assigned[i],t).page+'</b> · '+timesText([t])+'</small>').join('')+(row?reasonsHTML(row):'')+'</div>'
+  return '<div class=foot><b>'+codes[i]+' · '+courses[i][1]+'</b>'+(row?' <span class="tag warn">Outside preferred group</span>':'')+(assigned[i].online?' · LMS, no campus meeting':'')+(assigned[i].split?' <span class=tag>Split groups</span>':'')+assigned[i].times.map(t=>'<small><b>'+origin(assigned[i],t).page+'</b> · '+timesText([t])+'</small>').join('')+(row?reasonsHTML(row):'')+'</div>'
  }).join('')+'<button onclick="batchHome()">Batch plans</button>')
 }
-function generate(){if(!editable())return;if(!s)return entry();if(s.plan?.length&&!confirm('Rebuild this course plan? The planner keeps fixed group choices for eligible courses.'))return;delete s.variant;s.plan=best();optimize();render();modal('Plan generated','<p>'+s.plan.length+' courses selected for '+esc(s.name)+' ('+sum(s.plan)+' of '+limit()+' CH).</p><p>Prioritized retakes and required courses, then filled available hours. Review the selected electives.</p><button class=primary onclick="dlg.close()">Review plan</button>')}
+function generate(){generate25()}
 function person(a,action){return '<button class="plain person" onclick="'+action+'"><span class="avatar big">'+esc(a.name.trim().split(/ +/).slice(0,2).map(n=>n[0]).join(''))+'</span><div><strong>'+esc(a.name)+'</strong><small>'+esc(a.id)+' · '+a.d+' · Level '+a.level+' · '+cohort(a)+'</small>'+(a.ta||a.home||a.retake?'<small>'+esc([a.ta,groupNames(a)].filter(Boolean).join(' · '))+'</small>':'')+'</div><span class=end>'+icon(4)+'</span></button>'}
 function render(){
 if(s?.variant&&s.variant.key!==planSignature(s))delete s.variant;printBtn.disabled=!s||!s.plan?.length;if(!s){gen.disabled=false;saveRecords([]);app.innerHTML='<article class=foot><h2>Start your student list</h2><p>Set your advisor name and group in Upload defaults. Then enter one record or upload multiple statements in Batch plans.</p><button class=primary onclick="entry()">Add your first student</button></article>';return}
-s.plan??=[];let accepted=[];for(let i of s.plan)if(courses[i]&&!reason(i,accepted))accepted.push(i);if(accepted.length!==s.plan.length){
+s.plan??=[];let accepted=[];for(let i of s.plan)if(courses[i]&&!singleReason(i,accepted))accepted.push(i)
+while(missingCoreq(s,accepted))accepted=accepted.filter(i=>!(extended(codes[i]).co||[]).some(k=>!passedSet(s).has(k)&&!accepted.includes(codes.indexOf(k))))
+if(accepted.length!==s.plan.length){
  if(!priorPlans.has(JSON.stringify([activeID,s.id]))&&JSON.stringify(s.versions?.[0]?.state)!==snapshot(s)){
   s.versions=[{when:Date.now(),state:JSON.parse(snapshot(s))},...(s.versions||[])].slice(0,15)
  }
@@ -234,10 +239,16 @@ buckets[repeat?0:why==='Passed'?14:kind==='Elective'?11:kind==='Specialization'?
 for(let k of s.f)if(!codes.includes(k))buckets[0].push('<div class=notice>'+esc(k)+' · No verified section this semester</div>')
 let titles=['Retakes',...Array.from({length:10},(_,i)=>'Term '+(i+1)+' · '+(i%2?'Spring':'Fall')),'University electives','Specialization electives','Other online courses','Passed courses']
 let list=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>buckets[i].length?'<details '+(i===0||i===11||i===s.level*2-2+currentCalendar.semester||buckets[i].some(x=>x.includes(' checked'))?'open':'')+'><summary>'+titles[i]+' ('+buckets[i].length+')</summary>'+buckets[i].join('')+'</details>':'').join('')
-app.innerHTML=workflowBar()+'<div class=print>BUC Engineering · '+termName(currentCalendar)+' · Advising draft</div><article class="profile row">'+person(s,'students()')+stat('CGPA',s.g.toFixed(2))+stat('Passed hours',s.hours+' CH')+'<div class="row stat" style="flex:1.6"><div class=ring style="background:conic-gradient(#008679 '+used/limit()*100+'%,#e7eeef 0)"></div><div><small>Credit hours</small><b>'+used+' / '+limit()+'</b></div></div><button class="'+(warningCount(s)>0?'hasWarning':'')+'" onclick="warningEditor()">Warnings · '+(warningCount(s)===''?'Review':warningCount(s))+'</button>'+statementButton(s,data.indexOf(s))+'<button onclick="edit()">'+icon(5)+'Edit record</button>'+creditPicker()+'</article><div class=layout><article><div class="row between panel"><h2>Course selection</h2><span class=muted>'+p.length+' selected</span></div>'+list+'<div class="row between foot"><b>'+ (limit()-used)+' CH remaining</b><button onclick="if(editable()){delete s.variant;s.plan=s.plan.filter(i=>s.pins[i]);render()}" class=plain>Clear plan</button></div></article><article><div class="row between panel planTools"><h2>Weekly timetable</h2><div class=row><button class=smallbtn onclick="semesterView.studentPreview()" '+(p.length?'':'disabled')+'>Preview</button><button class="primary smallbtn" onclick="semesterView.studentPDF(this)" '+(p.length?'':'disabled')+'>Download PDF</button></div></div><div class="row studentOptions"><button class=smallbtn onclick="pickGroups()">Choose groups</button><button class="primary smallbtn" onclick="comparePlans()">Compare plans</button></div><div class="scroll studentGrid"><div class="week studentWeek">'+grid+'</div></div><div class=studentAgenda>'+(p.length?agenda.map((day,d)=>day.length?'<h3>'+calDays[d]+'</h3>'+day.sort((a,b)=>a.start-b.start).map(r=>r.html).join(''):'').join(''):'Select courses to see your weekly timetable.')+'</div><div class="foot row">'+s.d+(s.variant?' · Chosen alternative':'')+(Object.keys(s.pins).length?' · Manual groups': ' · Automatic groups')+(Object.values(assigned).some(o=>o.split)?' · Split':'')+' <button class="plain end" onclick="allocation()">Group details</button></div></article></div>'
+app.innerHTML=workflowBar()+'<div class=print>BUC Engineering · '+termName(currentCalendar)+' · '+planLabel(s)+'</div><article class="profile row">'+person(s,'students()')+stat('CGPA',s.g.toFixed(2))+stat('Passed hours',s.hours+' CH')+'<div class="row stat" style="flex:1.6"><div class=ring style="background:conic-gradient(#008679 '+used/limit()*100+'%,#e7eeef 0)"></div><div><small>Credit hours</small><b>'+used+' / '+limit()+'</b></div></div><button class="'+(warningCount(s)>0?'hasWarning':'')+'" onclick="warningEditor()">Warnings · '+(warningCount(s)===''?'Review':warningCount(s))+'</button>'+statementButton(s,data.indexOf(s))+'<button onclick="edit()">'+icon(5)+'Edit record</button>'+creditPicker()+'</article><div class=layout><article><div class="row between panel"><h2>Course selection</h2><span class=muted>'+p.length+' selected</span></div>'+list+'<div class="row between foot"><b>'+ (limit()-used)+' CH remaining</b><button onclick="if(editable()){delete s.variant;s.plan=[...new Set(s.plan.filter(i=>s.pins[i]).flatMap(i=>bundled(i,[])))];render()}" class=plain>Clear plan</button></div></article><article><div class="row between panel planTools"><h2>Weekly timetable</h2><div class=row><button class=smallbtn onclick="semesterView.studentPreview()" '+(p.length?'':'disabled')+'>Preview</button><button class="primary smallbtn" onclick="semesterView.studentPDF(this)" '+(p.length?'':'disabled')+'>Download PDF</button></div></div><div class="row studentOptions"><button class=smallbtn onclick="pickGroups()">Choose groups</button><button class="primary smallbtn" onclick="comparePlans()">Compare plans</button></div><div class="scroll studentGrid"><div class="week studentWeek">'+grid+'</div></div><div class=studentAgenda>'+(p.length?agenda.map((day,d)=>day.length?'<h3>'+calDays[d]+'</h3>'+day.sort((a,b)=>a.start-b.start).map(r=>r.html).join(''):'').join(''):'Select courses to see your weekly timetable.')+'</div><div class="foot row">'+s.d+(s.variant?' · Chosen alternative':'')+(Object.keys(s.pins).length?' · Manual groups': ' · Automatic groups')+(Object.values(assigned).some(o=>o.split)?' · Split':'')+' <button class="plain end" onclick="allocation()">Group details</button></div></article></div>'
 mountStudent()
 }
-function toggle(i){if(!editable())return;if(s.pins?.[i])return alert("Unlock this course in Preferences & locks first.");delete s.variant;if(s.plan.includes(i))s.plan=s.plan.filter(j=>j!==i);else if(!reason(i,s.plan))s.plan.push(i);render()}
+function toggle(i){
+ if(!editable())return
+ if(s.pins?.[i])return alert("Unlock this course in Preferences & locks first.")
+ const next=s.plan.includes(i)?s.plan.filter(j=>j!==i):addBundle(i,s.plan).next
+ if(!next||missingCoreq(s,next)){render();return alert('Keep required corequisites together.')}
+ delete s.variant;s.plan=next;render()
+}
 function modal(title,body){dlg.innerHTML='<div class="row between"><h2>'+title+'</h2><button class=plain aria-label=Close onclick="dlg.close()">'+icon(7)+'</button></div>'+body;if(!dlg.open)dlg.showModal()}
 function students(){
  modal('Students · '+data.length,'<div class=batch><div class=row><button class=primary onclick="entry()">＋ Add student</button><button onclick="entry();pdfInput.click()">Upload PDF</button><button onclick="batchHome()">Batch plans</button></div><div class=fields><label>Find student<input id=studentQuery type=search placeholder="Name, ID or group"></label><label>Warnings<select id=warningFilter><option value="">All students</option><option value="warn">One or more warnings</option><option value="clear">Zero warnings</option><option value="missing">Review CGPAs</option></select></label></div><div id=roster></div></div>')
@@ -280,9 +291,10 @@ record.onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),v=k=>(
 if(!id||!name||data.some(b=>b!==old&&(!editing||b!==s)&&b.id===id)){err.textContent='Enter a name and unique student ID.';return}
 let other=v('extra').split(/[,\s]+/).filter(Boolean).map(k=>k.toUpperCase())
 if(other.some(k=>!/^\w{3,12}$/.test(k)||codes.some(c=>c.toUpperCase()===k))){err.textContent='Use the term lists for known courses. Enter other codes without spaces.';return}
-let b={advisorNote:a.advisorNote,ruleVersion:settings.revision||"",versions:a.versions,preferences:a.preferences,attempts:a.attempts||{},history:a.history||[],scheduleID:activeID,termPlans:editing?s.termPlans:undefined,id,name,ta:v('ta'),home:v('home'),retake:v('retake'),d:v('d'),hours:+v('hours'),level:+v('level'),g:+v('g'),f:[...codes.filter(k=>v(k)==='Failed'),...new Set(other)],pass:codes.filter(k=>v(k)==='Passed'),request:0}
+let b={...(editing?a:{}),modified:Date.now(),stage:"",advisorNote:a.advisorNote,ruleVersion:settings.revision||"",versions:a.versions,preferences:a.preferences,attempts:a.attempts||{},history:a.history||[],scheduleID:activeID,termPlans:editing?s.termPlans:undefined,id,name,ta:v('ta'),home:v('home'),retake:v('retake'),d:v('d'),hours:+v('hours'),level:+v('level'),g:+v('g'),f:[...codes.filter(k=>v(k)==='Failed'),...new Set(other)],pass:codes.filter(k=>v(k)==='Passed'),request:0}
 if(editing){
  b.request=a.request
+ if(a.d!==b.d){b.pins={};b.variant=null;b.plan=[];b.permissions=[];b.overload=null}
  if(a.d===b.d)Object.assign(b,{plan:a.plan,pins:a.pins,variant:a.variant})
  if(a.id!==id)priorPlans.set(JSON.stringify([activeID,id]),snapshot(a))
 }
@@ -316,7 +328,7 @@ function setDraftLimit(n){
  s.request=n===policy.extra?2:0
  render()
 }
-function rules(){modal('Advising rules','<p>Below '+policy.threshold+' CGPA · '+policy.low+' CH<br>'+policy.threshold+' and above · '+policy.normal+' CH<br>'+policy.qualify+' and above · '+policy.extra+' CH with approval</p><p>'+termName(currentCalendar)+' · All '+Object.keys(timetable).length+' schedule pages are listed under Groups. The planner uses the 2022 bylaw and honors manual choices first, then minimizes departures from the preferred group and then split courses. Lectures may move to another group of the same year and department. Tutorials and labs stay together. Different courses can use different groups. The course map shows recommended terms separately from current availability. Online entries are alternatives and split cells reserve the full period.</p><p>Generate plan replaces selections, prioritizing available retakes and then courses that unlock more requirements. Eligible electives are included. Projects require '+policy.projectPct+'% of program credits. Required courses open in their mapped term or later. University electives may fill remaining slots early. Changing a selection can change the suggested groups. Seat counts and registration permissions are not available.</p><p>Unverified codes and incomplete groups are for reference only. Confirm flagged course codes, project requirements and elective eligibility before registration.</p><p>PDF import supports text-based BUC statements. Review all results before use. This is a planning draft and does not register courses.</p>')}
+function rules(){modal('Advising rules','<p>Below '+policy.threshold+' CGPA · '+policy.low+' CH<br>'+policy.threshold+' and above · '+policy.normal+' CH<br>'+policy.qualify+' and above · '+policy.extra+' CH with approval</p><p>'+termName(currentCalendar)+' · All '+Object.keys(timetable).length+' schedule pages are listed under Groups. The planner uses the 2022 bylaw and honors manual choices first, then minimizes departures from the preferred group and then split courses. Lectures may move to another group of the same year and department. Tutorials and labs stay together. Different courses can use different groups. The course map shows recommended terms separately from current availability. LMS courses have no meeting times and split cells reserve the full period.</p><p>Generate plan replaces selections, prioritizing available retakes and then courses that unlock more requirements. Eligible electives are included. Projects require '+policy.projectPct+'% of program credits. Required courses open in their mapped term or later. University electives may fill remaining slots early. Changing a selection can change the suggested groups. Seat counts and registration permissions are not available.</p><p>Unverified codes and incomplete groups are for reference only. Confirm flagged course codes, project requirements and elective eligibility before registration.</p><p>PDF import supports text-based BUC statements. Review all results before use. This is a planning draft and does not register courses.</p>')}
 function parse(pages){
 let a={pass:[],f:[],attempts:{},grades:{}},unmatched=[]
 for(let rows of pages){

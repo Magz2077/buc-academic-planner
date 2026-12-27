@@ -1,0 +1,23 @@
+.tools25{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tools25 button,.tools25 select{padding:9px 12px;font-size:13px;width:auto;max-width:100%}
+.lms25{background:var(--soft);border-inline-start:4px solid var(--accent)}
+.lms25 p{margin:6px 0}
+#dlg:has(#optionList){width:min(97vw,1460px)}
+#optionList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow:auto}
+#optionList .optionCard{min-width:0;margin:0;padding:12px}
+#optionList .optionCard .row{flex-wrap:wrap}
+#optionList>small{grid-column:1/-1}
+.mini25{display:grid;grid-template-columns:32px repeat(8,1fr);grid-template-rows:20px repeat(6,42px);gap:2px;direction:ltr;margin:12px 0;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:4px}
+.mini25 b,.mini25 span{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;font-size:10px;overflow-wrap:anywhere}
+.mini25 span{border-radius:4px;font-weight:bold}
+#dlg :is(form.batch,.batch) :is(input[type=checkbox],input[type=radio]){width:auto;accent-color:var(--accent);margin-inline-end:7px}
+#dlg :is(#recover25,#mode25,#shareForm25,#advanced25,#seats25,#approval25) output{display:block;margin:10px 0}
+#dlg #seats25 input[type=number]{width:90px}
+#seats25 button{position:sticky;bottom:0}
+#mode25 select[multiple]{height:125px}
+#mode25 label,#shareForm25 label,#advanced25 label{display:block;margin-block:8px}
+#mode25 label.item{display:flex}
+#optionList .stats17{flex-wrap:wrap}
+#optionList .stats17 span{font-size:12px}
+@media(max-width:1050px){#optionList{grid-template-columns:repeat(3,minmax(322px,1fr));scroll-snap-type:x proximity}#optionList .optionCard{scroll-snap-align:start}}
+@media(max-width:620px){#optionList{grid-template-columns:repeat(3,minmax(285px,1fr))}.mini25 b,.mini25 span{font-size:9px}.tools25 button{flex:auto}}

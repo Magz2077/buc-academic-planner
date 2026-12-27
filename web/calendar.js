@@ -114,7 +114,7 @@ function scheduleBody(){
  const rows=draftRows.filter(r=>r.group===scheduleGroup).sort((a,b)=>a.day-b.day||a.start-b.start)
  calBody.innerHTML='<p><b>'+groups.length+' groups · '+draftRows.length+' meetings</b></p>'+(bad.length?'<button class=danger onclick="nextIssue()">Review '+bad.length+' unresolved meetings</button>':'')+'<p class=entrynote>Verify imported times and codes against the original PDFs. Courses marked reference only do not enter student plans.</p><label>Group to review<select onchange="scheduleGroup=this.value;scheduleBody()">'+groups.map(g=>'<option '+(g===scheduleGroup?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label><div class=row><button onclick="meetingEditor(-1)">＋ Add meeting</button><button onclick="newGroup()">＋ New group</button></div>'+rows.map(r=>{
  const idx=draftRows.indexOf(r)
- return '<div class=item><div><b>'+esc(r.code||'Unknown')+' · '+(calTypes[r.type]||'Choose type')+'</b><small>'+calDays[r.day]+' '+(8+r.start)+':30–'+(8+r.start+r.len)+':30 · '+esc(courses[codes.indexOf(r.code)]?.[1]||'Reference only')+'</small><small>'+esc(r.text||'')+'</small><small class=danger>'+rowProblem(r)+'</small></div><button onclick="meetingEditor('+idx+')">Edit</button><button class=danger onclick="dropMeeting('+idx+')">Remove</button></div>'
+ return '<div class=item><div><b>'+esc(r.code||'Unknown')+' · '+(r.group==='Online Courses'?'LMS':calTypes[r.type]||'Choose type')+'</b><small>'+(r.group==='Online Courses'?'Outside university hours':calDays[r.day]+' '+(8+r.start)+':30–'+(8+r.start+r.len)+':30')+' · '+esc(courses[codes.indexOf(r.code)]?.[1]||'Reference only')+'</small><small>'+esc(r.text||'')+'</small><small class=danger>'+rowProblem(r)+'</small></div><button onclick="meetingEditor('+idx+')">Edit</button><button class=danger onclick="dropMeeting('+idx+')">Remove</button></div>'
  }).join('')
 }
 function nextIssue(){const i=draftRows.findIndex(rowProblem);if(i>=0)meetingEditor(i)}
@@ -131,11 +131,21 @@ function meetingEditor(i,fresh=false){
  document.body.append(panel)
  const options=(values,current)=>values.map(([k,label])=>'<option value="'+esc(k)+'" '+(k===current?'selected':'')+'>'+esc(label)+'</option>').join('')
  panel.innerHTML='<h2>'+(i<0?'Add meeting':'Edit meeting')+'</h2><p>'+esc(r.text||'')+'</p><form><label>Group<input name=group required placeholder="1 EEC A1" value="'+esc(r.group)+'"></label><small>Use 1 EEC A1, 2 CES B2, Freshmen A1, Online Courses or Common Courses.</small><label>Course<select name=course required>'+options([['','Choose course'],...courses.map(c=>[c[0],c[0]+' · '+c[1]]).sort(),...Object.keys(review).map(k=>[k,k+' · Reference only'])],r.code)+'</select></label><div class=fields><label>Meeting<select name=kind required>'+options([['','Choose type'],...Object.entries(calTypes)],r.type)+'</select></label><label>Day<select name=day>'+options(calDays.map((v,k)=>[k,v]),r.day)+'</select></label><label>Starts<select name=start>'+options(Array.from({length:8},(_,k)=>[k,(8+k)+':30']),r.start)+'</select></label><label>Duration (hours)<input name=hours required type=number min=1 max=8 value="'+r.len+'"></label></div><p class=danger role=alert></p><div class=row><button type=button onclick="this.closest(\'dialog\').close()">Cancel</button><button class=primary>Save meeting</button></div></form>'
+ const fields25=panel.querySelector('.fields'),group25=panel.querySelector('[name=group]')
+ fields25.insertAdjacentHTML('afterend','<p>Online courses run on the LMS outside university hours.</p>')
+ group25.oninput=()=>{
+  const online=normalizeGroup(group25.value)==='Online Courses'
+  fields25.style.display=online?'none':''
+  fields25.nextElementSibling.hidden=!online
+  for(const field of fields25.querySelectorAll('input,select'))field.disabled=online
+ }
+ group25.oninput()
  panel.onclose=()=>panel.remove()
  panel.querySelector('form').onsubmit=e=>{
   e.preventDefault()
   const v=Object.fromEntries(new FormData(e.target))
   const item={...r,group:normalizeGroup(v.group),code:v.course,type:v.kind,day:+v.day,start:+v.start,len:+v.hours}
+  if(item.group==='Online Courses')Object.assign(item,r.group==='Online Courses'&&r.type?{type:r.type,day:r.day,start:r.start,len:r.len}:{type:'L',day:0,start:0,len:1})
   const index=i<0?draftRows.length:i
   draftRows[index]=item
   const problem=rowProblem(item)
@@ -170,13 +180,14 @@ async function switchTerm(id){
 function loadTermPlans(){
  priorPlans.clear()
  for(const a of data){
+  prepareTerm(a)
   const previous=a.scheduleID||fallID
-  if(previous===activeID){checkRules(a);if(a.demoSeed&&a.plan==null){a.plan=asStudent(a,best);delete a.demoSeed}continue}
+  if(previous===activeID){checkRules(a);if(a.demoSeed){a.plan=asStudent(a,best);delete a.demoSeed}continue}
   const saved=a.termPlans??={}
-  saved[previous]={...JSON.parse(snapshot(a)),stage:a.stage,versions:a.versions,meetings:a.meetings,ruleVersion:a.ruleVersion}
+  saved[previous]={rollover:!!a.rollover,lms:a.lms,overload:a.overload,permissions:a.permissions,affected:a.affected,...JSON.parse(snapshot(a)),stage:a.stage,versions:a.versions,meetings:a.meetings,ruleVersion:a.ruleVersion}
   const changed=impact(a,currentCalendar)
   const prior=saved[activeID]
-  Object.assign(a,{stage:"",preferences:null,versions:[],meetings:null,ruleVersion:"",affected:changed,variant:null,plan:undefined,pins:{},request:0,home:allowedHome(a,a.home)?a.home:'',retake:homePages.includes(a.retake)?a.retake:''},prior||{})
+  Object.assign(a,{rollover:!prior,lms:[],overload:null,permissions:[],mode:"balanced",avoidGroups:[],stage:"",preferences:null,versions:[],meetings:null,ruleVersion:"",affected:changed,variant:null,plan:undefined,pins:{},request:0,home:allowedHome(a,a.home)?a.home:'',retake:homePages.includes(a.retake)?a.retake:''},prior||{})
   delete saved[activeID]
   a.scheduleID=activeID
   if(!a.plan)a.plan=asStudent(a,best)

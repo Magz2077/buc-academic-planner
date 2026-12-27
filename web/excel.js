@@ -29,6 +29,7 @@ function summaryWorkbook(){
   students.push([id,a.name,a.ta||account.name,a.d,a.level,a.g,warningCount(a),stageOf(a),riskTags(a).join(', '),a.home,a.retake,sum(p),limit(),m.earned,m.total-m.earned,m.left,a.affected?.join(', '),termName(currentCalendar)])
   for(const i of p){
    const o=sol?.[i],c=[id,a.name,codes[i],courses[i][1],courses[i][7]],groups={L:[],T:[],B:[]}
+   if(o?.online)groups.L.push('LMS')
    for(const t of o?.times||[]){
     const {day,start,len}=decode(t),group=origin(o,t).page
     groups[t[3]].push(group)

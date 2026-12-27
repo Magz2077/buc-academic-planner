@@ -39,7 +39,7 @@ async function profileRow(id,next,expected){
  })
 }
 async function saveLocal(name,records,rev){
- const body=await sealBytes(encoder.encode(JSON.stringify({name,records})),'BUC profile v1')
+ const body=await sealBytes(encoder.encode(JSON.stringify({name,records,trash25})),'BUC profile v1')
  const next={body,salt:vaultSalt,rev:(rev??0)+1}
  await profileRow(vaultID,next,rev)
  return {rev:next.rev}
@@ -76,7 +76,8 @@ function localForm(mode='unlock'){
     try{profile=JSON.parse(decoder.decode(await openBytes(body,'BUC profile v1')))}
     catch{throw Error('Incorrect password or damaged profile.')}
    }
-   if(restore)for(const a of profile.records)delete a.pdfKey
+   trash25=restore?[]:profile.trash25||[]
+   if(restore)await restoreFiles25(profile.records,profile.files)
    const calendar=await sharedCalendar()
    if(!saved)await saveLocal(name,profile.records)
    form.reset()
@@ -88,8 +89,10 @@ function localForm(mode='unlock'){
 async function backupLocal(){
  await writeQueue
  if(saveError)return alert('Resolve the save error before creating a backup.')
- const row=await profileRow(vaultID)
- downloadBackup(row.salt,row.body)
+ try{
+  const payload=await archivePayload(confirm('Include current and archived PDFs in this encrypted backup? Cancel to save records only.'))
+  downloadBackup(vaultSalt,await sealBytes(payload,'BUC profile v1'))
+ }catch{alert('Could not include all attachments. Check local files or choose records only.')}
 }
 function downloadBackup(salt,body){
  const link=document.createElement('a')
@@ -102,7 +105,7 @@ function downloadBackup(salt,body){
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 function localPanel(){
- modal('Local advisor profile','<p><b>'+esc(account.name)+'</b></p><p>Student records and original PDFs are encrypted in this browser. Backups include records and plans. Keep original PDFs separately and reattach them after restoring. Use your profile password to restore a backup under an unused name.</p><div class=row><button class=primary onclick="backupLocal()">Download encrypted backup</button><button onclick="leavePlanner()">Lock profile</button></div>')
+ modal('Local advisor profile','<p><b>'+esc(account.name)+'</b></p><p>Student records and original PDFs are encrypted in this browser. Backups can include attachments, records and plans. Keep original PDFs separately if you choose a records-only backup. Use your profile password to restore a backup under an unused name.</p><div class=row><button class=primary onclick="backupLocal()">Download encrypted backup</button><button onclick="leavePlanner()">Lock profile</button></div>')
 }
 async function sharedCalendar(){
  const res=await fetch('shared.json',{cache:'no-store'})
@@ -131,13 +134,14 @@ async function ownerProfile(id,material,displayName){
   return {user:vaultID,name,local:true,records:[],rev:created.rev}
  }
  const profile=JSON.parse(decoder.decode(await openBytes(row.body,'BUC profile v1')))
+ trash25=profile.trash25||[]
  return {user:vaultID,name,local:true,records:profile.records,rev:row.rev}
 }
 function ownerPanel(){
  modal('Admin · Magz2077','<p>Student plans and PDFs stay encrypted in this browser. Sign back in with GitHub on this device to unlock them. Only shared schedules, academic settings and announcements are published.</p><div class=row><button class=primary onclick="ownerTransfer(false)">Download encrypted backup</button><button onclick="ownerTransfer(true)">Import backup</button><button onclick="leavePlanner()">Lock planner</button></div>')
 }
 function ownerTransfer(importing){
- modal(importing?'Import student plans':'Back up student plans','<form><p>'+(importing?'New student IDs will be added to your admin profile. Existing IDs are skipped. Reattach original PDFs separately.':'Choose a unique backup password. Keep this password and your original PDFs separately. You will need the password to restore these plans.')+'</p>'+(importing?'<label>Planner backup<input type=file name=backup accept=".buc" required></label>':'')+'<label>Backup password<input type=password name=passphrase required minlength=12 autocomplete=off placeholder="At least 12 characters"></label>'+(importing?'':'<label>Confirm password<input type=password name=repeat required autocomplete=off></label>')+'<output class=danger role=alert></output><div class=row><button type=button onclick="ownerPanel()">Cancel</button><button type=submit class=primary>'+(importing?'Import students':'Download backup')+'</button></div></form>')
+ modal(importing?'Import student plans':'Back up student plans','<form><p>'+(importing?'New student IDs will be added to your admin profile. Existing IDs are skipped. Included PDF attachments will be restored.':'Choose a unique backup password. Keep this password and your original PDFs separately. You will need the password to restore these plans.')+'</p>'+(importing?'<label>Planner backup<input type=file name=backup accept=".buc" required></label>':'')+'<label>Backup password<input type=password name=passphrase required minlength=12 autocomplete=off placeholder="At least 12 characters"></label>'+(importing?'':'<label>Confirm password<input type=password name=repeat required autocomplete=off></label>')+'<output class=danger role=alert></output><div class=row><button type=button onclick="ownerPanel()">Cancel</button><button type=submit class=primary>'+(importing?'Import students':'Download backup')+'</button></div></form>')
  const form=dlg.querySelector('form')
  form.onsubmit=async e=>{
   e.preventDefault()
@@ -150,27 +154,69 @@ function ownerTransfer(importing){
     const file=f.backup.files[0]
     if(await file.slice(0,4).text()!=='BUC1')throw Error('Choose a BUC backup.')
     const key=await deriveVault(pw,new Uint8Array(await file.slice(4,20).arrayBuffer()))
-    let rows
-    try{rows=JSON.parse(decoder.decode(await openBytes(file.slice(20),'BUC profile v1',key))).records}
+    let rows,backup
+    try{backup=JSON.parse(decoder.decode(await openBytes(file.slice(20),'BUC profile v1',key)));rows=backup.records}
     catch{throw Error('Incorrect password or damaged backup.')}
     if(!Array.isArray(rows)||!form.isConnected||!dlg.open)return
     const seen=new Set(data.map(a=>String(a.id))),extra=[]
     for(const a of rows){
      if(!a.id||seen.has(String(a.id)))continue
-     seen.add(String(a.id));delete a.pdfKey;extra.push(a)
+     seen.add(String(a.id));extra.push(a)
     }
     if(!extra.length)throw Error('No new student IDs in this backup.')
     if(!confirm('Import '+extra.length+' students and skip '+(rows.length-extra.length)+' existing records?'))return
+    await restoreFiles25(extra,backup.files)
     if(!await saveRecords([...data,...extra]))throw Error('Unable to save imported plans.')
     data.push(...extra);s??=data[0];loadTermPlans();dlg.close();showGuide(false,true)
    }else{
     if(pw!==f.repeat.value)throw Error('Passwords do not match.')
     const salt=randomBytes(16),key=await deriveVault(pw,salt)
-    const body=await sealBytes(encoder.encode(JSON.stringify({name:account.name,records:data})),'BUC profile v1',key)
+    const body=await sealBytes(await archivePayload(confirm('Include all available statement PDFs in this encrypted backup?')),'BUC profile v1',key)
     if(!form.isConnected||!dlg.open)return
     downloadBackup(salt,body);dlg.close()
    }
   }catch(err){form.querySelector('output').textContent=err.message}
   finally{button.disabled=false}
  }
+}
+
+// Keep removed records in the encrypted profile until explicitly purged.
+let trash25=[]
+function attachmentRows(records){return records.flatMap(a=>[a,...(a.statements||[])])}
+async function archivePayload(include){
+ const records=structuredClone(data),files={}
+ for(const row of attachmentRows(records)){
+  if(!row.pdfKey)continue
+  if(include){
+   const file=await storedStatement(row)
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   let raw=''
+   for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384))
+   files[row.pdfKey]=btoa(raw)
+  }else delete row.pdfKey
+ }
+ return encoder.encode(JSON.stringify({name:account.name,records,files}))
+}
+async function restoreFiles25(records,files={}){
+ const entries=[]
+ for(const row of attachmentRows(records)){
+  const old=row.pdfKey
+  delete row.pdfKey
+  if(!old||!Object.hasOwn(files,old))continue
+  const key=crypto.randomUUID(),bytes=Uint8Array.from(atob(files[old]),c=>c.charCodeAt(0))
+  entries.push([key,await sealBytes(bytes,'PDF '+key)])
+  row.pdfKey=key
+ }
+ if(!entries.length)return
+ await new Promise((ok,fail)=>{
+  const req=indexedDB.open('bucPlannerPDF:'+vaultID,1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('files')
+  req.onerror=()=>fail(req.error)
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('files','readwrite')
+   tx.oncomplete=ok;tx.onabort=()=>fail(tx.error)
+   for(const [key,body] of entries)tx.objectStore('files').put(body,key)
+   db.close()
+  }
+ })
 }

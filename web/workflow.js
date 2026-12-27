@@ -6,20 +6,21 @@ function editable(a=s){
  return false
 }
 function snapshot(a){
- const {plan=[],pins={},home='',retake='',request=0,variant=null,preferences=null}=a
- return JSON.stringify({plan,pins,home,retake,request,variant,preferences})
+ const {mode="balanced",avoidGroups=[],recoveryLoad,plan=[],pins={},home='',retake='',request=0,variant=null,preferences=null}=a
+ return JSON.stringify({mode,avoidGroups,recoveryLoad,plan,pins,home,retake,request,variant,preferences})
 }
 function trackPlans(){
  for(const a of data){
   const key=JSON.stringify([activeID,a.id]),now=snapshot(a),previous=priorPlans.get(key)
   if(previous&&previous!==now){
    a.versions=[{when:Date.now(),state:JSON.parse(previous)},...(a.versions||[])].slice(0,15)
-   a.stage=''
+   a.stage='';a.modified=Date.now();if(a.overload?.key!==approvalKey(a))delete a.overload
   }
   priorPlans.set(key,now)
-  if(!a.plan?.length){a.meetings=[];delete a.tracked;continue}
+  if(!a.plan?.length){a.meetings=[];a.lms=[];delete a.tracked;continue}
   if(previous!==now||!a.meetings){
    const sol=asStudent(a,()=>solve(a.plan))
+   if(sol)a.lms=a.plan.filter(i=>sol[i].online).map(i=>codes[i])
    if(sol)a.meetings=a.plan.flatMap(i=>sol[i].times.map(t=>[origin(sol[i],t).page,codes[i],t]))
    delete a.tracked
   }
@@ -27,8 +28,9 @@ function trackPlans(){
 }
 function changeStage(stage){
  if(stage&& !dashboardState(s,0,new Map()).flags.ready)return alert('Resolve academic or timetable issues first.')
+ if(stage==='Finalized'&&finalProblem(s))return alert(finalProblem(s))
  if(stage==='Finalized'&&!confirm('Finalize and lock this plan? You can reopen it later.'))return
- s.stage=stage
+ s.stage=stage;s.modified=Date.now()
  if(stage)s.affected=[]
  render()
 }
@@ -54,7 +56,7 @@ function historyView(){
 function restorePlan(j){
  if(!editable())return
  const v=structuredClone(s.versions[j].state)
- if(!asStudent({...s,...v},()=>v.plan.every((i,n)=>available().includes(i)&&!reason(i,v.plan.slice(0,n)))))return alert('This plan no longer meets the academic or schedule rules.')
+ if(v.plan.length&&validatePlan({...s,...v}))return alert('This plan no longer meets the academic or schedule rules.')
  Object.assign(s,v,{stage:''});dlg.close();render()
 }
 function preferencesView(){

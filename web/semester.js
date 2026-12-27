@@ -4,6 +4,7 @@ const semesterView=(()=>{
  const numeric=(a,b)=>a.localeCompare(b,'en',{numeric:true})
  const titleOf=k=>review[k]?.split(' • ')[0]||courses[codes.indexOf(k)]?.[1]||'Course pending review'
  function layout(c,g){
+  if(g==="Online Courses")return {events:[],counts:calDays.map(()=>1),subjects:Object.keys(c.groups[g]),online:Object.keys(c.groups[g])}
   const events=timeRows({[g]:c.groups[g]}).sort((a,b)=>a.day-b.day||a.start-b.start||b.len-a.len||numeric(a.code,b.code))
   const days=calDays.map(()=>[])
   for(const e of events){
@@ -16,9 +17,9 @@ const semesterView=(()=>{
   return {events,counts:days.map(d=>Math.max(1,d.length)),subjects:[...new Set(events.map(e=>e.code))].sort(numeric)}
  }
  function sheet(c,g,status,student){
-  const {events,counts,subjects}=student||layout(c,g)
+  const {events,counts,subjects,online=[]}=student||layout(c,g)
   const total=counts.reduce((a,b)=>a+b,0),rh=Math.max(110,Math.floor(724/total))
-  const height=Math.max(990,204+rh*total+62)
+  const height=Math.max(990,204+rh*total+62)+(student?online.length*25:0)
   const ink='#142f42',muted='#465e70',teal='#00786e'
   let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 '+height+'" role="img" aria-label="'+esc(g+' weekly schedule')+'" font-family="Arial, sans-serif">'
   const rect=(x,y,w,h,fill,r=0)=>out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>'
@@ -57,6 +58,11 @@ const semesterView=(()=>{
   if(student)txt(1358,95,'ID '+student.id+'   /   '+student.department+'   /   '+student.credits+' CH',18,muted,600,'end',455)
   else txt(1358,95,status+'   /   '+(c.name||'Original BUC timetable'),18,muted,500,'end',650)
   txt(42,143,subjects.length+' courses    ·    '+events.length+' meetings    ·    '+new Set(events.map(e=>e.day)).size+' days',18,muted)
+  if(!student&&g==='Online Courses'){
+   txt(42,205,'LMS courses · Outside university hours',24,teal,700)
+   online.forEach((k,i)=>txt(42,250+i*34,titleOf(k),21,ink,500,'start',1280))
+   return {svg:out+'</svg>',height}
+  }
   Object.keys(colors).forEach((t,i)=>{rect(957+i*144,129,15,15,colors[t][2],4);txt(982+i*144,143,calTypes[t],17,ink,600)})
   rect(42,163,1316,41,ink,7)
   txt(91,190,'DAY',15,'white',700,'middle')
@@ -76,8 +82,9 @@ const semesterView=(()=>{
    }
    y+=h
   })
+  online.forEach((k,i)=>txt(42,height-65-25*(online.length-1-i),'LMS · '+titleOf(k)+' · Outside university hours',16,teal,600,'start',1280))
   rect(42,height-54,1316,1,'#cedde2')
-  const note=student?'Student weekly timetable  ·  Advising draft  ·  Cairo local time':[g==='Online Courses'?'Online meetings are alternatives.':total>6?'Simultaneous meetings appear in separate rows.':'',subjects.some(k=>review[k])?'* Reference only. Verify with the department.':''].filter(Boolean).join(' ')
+  const note=student?'Student weekly timetable  ·  '+student.status+'  ·  Cairo local time':[g==='Online Courses'?'LMS courses take place outside university hours.':total>6?'Simultaneous meetings appear in separate rows.':'',subjects.some(k=>review[k])?'* Reference only. Verify with the department.':''].filter(Boolean).join(' ')
   txt(42,height-22,note||'Weekly group schedule  ·  Times shown in Cairo local time',16,muted)
   txt(1358,height-22,'BUC Academic Planner',16,teal,700,'end')
   return {svg:out+'</svg>',height}
@@ -120,7 +127,7 @@ const semesterView=(()=>{
    get('.svAll').textContent='Download '+choices.length+' groups as one PDF'
    get('.svAll').hidden=choices.length<2
    mode.textContent=list?'Grid view':'List view'
-   body.innerHTML=list?'<div class=svList><h3>'+esc(group)+' · '+esc(termName(c))+'</h3>'+calDays.map((day,d)=>events.some(e=>e.day===d)?'<h4>'+day+'</h4>'+events.filter(e=>e.day===d).map(e=>'<div style="border-color:'+colors[e.type][2]+'"><b>'+periods[e.start]+' – '+periods[e.start+e.len]+'</b><span>'+esc(titleOf(e.code))+'</span><small>'+calTypes[e.type]+'</small></div>').join(''):'').join('')+'</div>':sheet(c,group,status).svg
+   body.innerHTML=group==='Online Courses'?'<div class=svList><h3>LMS · Outside university hours</h3>'+subjects.map(k=>'<p>'+esc(titleOf(k))+'</p>').join('')+'</div>':list?'<div class=svList><h3>'+esc(group)+' · '+esc(termName(c))+'</h3>'+calDays.map((day,d)=>events.some(e=>e.day===d)?'<h4>'+day+'</h4>'+events.filter(e=>e.day===d).map(e=>'<div style="border-color:'+colors[e.type][2]+'"><b>'+periods[e.start]+' – '+periods[e.start+e.len]+'</b><span>'+esc(titleOf(e.code))+'</span><small>'+calTypes[e.type]+'</small></div>').join(''):'').join('')+'</div>':sheet(c,group,status).svg
    const flags=subjects.map(k=>[k,review[k]||notes[k]||(k==='ELC369'&&group==='3 CES B'?'Lecture only • tutorial unconfirmed':'')]).filter(([,n])=>n)
    const noteFor=(k,n)=>['ELC461','ELC491'].includes(k)?'Verify the course code against the bylaw.':k==='Review-SI'?'The source shares a code with Human Rights.':review[k]?n.split(' • ')[1]:n
    if(flags.length)body.insertAdjacentHTML('beforeend','<div class=notice>'+flags.map(([k,n])=>esc(titleOf(k)+' · '+noteFor(k,n))).join('<br>')+'</div>')
@@ -177,7 +184,7 @@ const semesterView=(()=>{
    code:codes[i],title:courses[i][1],day:+t[0],start:+t[1],len:+t[2],type:t[3],
    group:origin(assigned[i],t).page,lane:0
   }))).sort((a,b)=>a.day-b.day||a.start-b.start)
-  return {events,counts:calDays.map(()=>1),subjects:s.plan.map(i=>codes[i]),name:s.name,id:s.id,department:s.d,credits:sum(s.plan),calendar:currentCalendar}
+  return {events,status:planLabel(s),online:s.plan.filter(i=>assigned[i].online).map(i=>codes[i]),counts:calDays.map(()=>1),subjects:s.plan.map(i=>codes[i]),name:s.name,id:s.id,department:s.d,credits:sum(s.plan),calendar:currentCalendar}
  }
  async function studentPDF(button,plan=studentPlan()){
   if(!plan||button.disabled)return

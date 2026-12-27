@@ -39,7 +39,7 @@ function drawSheet(canvas,template,page,fields){
   let y=551.5+29.5*(index%7)
   const labels=practical=>[...new Set(classes.filter(a=>(a.type!=='Lecture')===practical).map(a=>a.source.label))].join('/')||'—'
   put(courses[i][1],883,y,349,14);put(codes[i],624,y,148,14)
-  put(labels(false),457,y,52,14);put(labels(true),516,y,52,14)
+  put(assigned[i].online?"LMS":labels(false),457,y,52,14);put(labels(true),516,y,52,14)
   put(courses[i][7],397,y,49,14)
  })
 }

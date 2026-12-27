@@ -23,7 +23,7 @@ function resetGroups(){dlg.querySelectorAll('select[data-index]').forEach(el=>el
 function checkGroups(save){
  let locks={}
  for(let el of dlg.querySelectorAll('select[data-index]'))if(el.value)(locks[el.dataset.index]??=['',''])[el.dataset.part]=el.value
- const draft={...s,pins:locks,home:semesterHome.value,retake:repeatHome.value}
+ const draft={...s,variant:null,pins:locks,home:semesterHome.value,retake:repeatHome.value}
  const result=asStudent(draft,()=>solve(draft.plan))
  if(save&&result)Object.assign(s,draft)
  for(const el of dlg.querySelectorAll('select[data-index]')){
@@ -90,7 +90,7 @@ function batchHome(){
  const cache=new Map()
  const reports=data.map(a=>{
   if(filterTA&&a.ta!==filterTA||filterGroup&&a.home!==filterGroup&&a.retake!==filterGroup)return null
-  const key=JSON.stringify([a.d,a.home,a.retake,a.f,a.plan,a.pins])
+  const key=JSON.stringify([a.d,a.level,a.home,a.retake,a.f,a.plan,a.pins,a.variant])
   if(!cache.has(key))cache.set(key,groupReport(a))
   return cache.get(key)
  })
@@ -128,7 +128,7 @@ function applyPreference(){
 }
 function regenerateBatch(){
  if(chosen().some(a=>a.plan?.length)&&!confirm('Replace selected course plans? Manually fixed groups will be kept.'))return
- for(let a of chosen())a.plan=asStudent(a,best)
+ for(let a of chosen()){delete a.variant;a.plan=asStudent(a,best)}
  render();batchHome()
 }
 function exportSetup(){

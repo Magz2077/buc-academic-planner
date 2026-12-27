@@ -169,9 +169,9 @@ function loadTermPlans(){
   const previous=a.scheduleID||fallID
   if(previous===activeID)continue
   const saved=a.termPlans??={}
-  saved[previous]={plan:a.plan,pins:a.pins,home:a.home,retake:a.retake,request:a.request}
+  saved[previous]={variant:a.variant,plan:a.plan,pins:a.pins,home:a.home,retake:a.retake,request:a.request}
   const prior=saved[activeID]
-  Object.assign(a,{plan:undefined,pins:{},request:0,home:allowedHome(a,a.home)?a.home:'',retake:homePages.includes(a.retake)?a.retake:''},prior||{})
+  Object.assign(a,{variant:null,plan:undefined,pins:{},request:0,home:allowedHome(a,a.home)?a.home:'',retake:homePages.includes(a.retake)?a.retake:''},prior||{})
   delete saved[activeID]
   a.scheduleID=activeID
   if(!a.plan)a.plan=asStudent(a,best)

@@ -18,7 +18,7 @@ async function boot(){
    return
   }
   lastSaved=JSON.stringify(account.records)
-  for(const filename of ['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch']){
+  for(const filename of ['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','dashboard']){
    await new Promise((ok,fail)=>{const script=document.createElement('script');script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js';document.body.append(script)})
   }
   accountName.textContent=account.admin?'Admin':'Advisor'

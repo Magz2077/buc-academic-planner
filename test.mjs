@@ -29,3 +29,38 @@ await call('second','schedule',c,1,'second',403)
 const res=await worker.fetch(new Request('https://test.site/'),env)
 assert.match(await res.text(),/Advisor sign-in/)
 console.log('Access, concurrency, student separation and shared schedules passed')
+
+import vm from 'node:vm'
+const browser=vm.createContext({
+ assert,logo:{},term:{},printBtn:{},gen:{},app:{},localStorage:{getItem(){},setItem(){}},
+ dlg:{showModal(){},close(){},querySelectorAll(){return []}},window:{addEventListener(){}},
+ Image:class{},PDFLib:{},account:{records:[{name:'Sample',id:'A',level:2,g:3,d:'EEC',home:'1 EEC B1',f:[]}],name:'Advisor',user:'user1'},saveRecords:()=>true
+})
+vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','dashboard'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
+loadTermPlans()
+const pinned=s.plan.find(i=>partKey(assigned[i],true)),key17=partKey(assigned[pinned],true)
+s.pins={[pinned]:[key17,'']}
+render()
+comparison=alternativePlans()
+compareKey=planSignature(s)
+assert(comparison.length>1)
+for(const v of comparison){
+ let busy=0n
+ for(const j of s.plan){
+  assert(!(busy&v.solution[j].mask))
+  busy|=v.solution[j].mask
+ }
+ assert.equal(partKey(v.solution[pinned],true),key17)
+}
+applyAlternative(1)
+assert(dashboardState(s,0,new Map()).flags.ready)
+const printed=[]
+const fakeCtx=new Proxy({fillText(v){printed.push(String(v))}},{get:(target,k)=>target[k]||(()=>{})})
+drawSheet({getContext:()=>fakeCtx},{},0,{})
+for(const j of s.plan){
+ const chosen=comparison[1].solution[j]
+ assert.equal(choiceCode(assigned[j]),choiceCode(chosen))
+ for(const t of chosen.times)assert(printed.some(x=>x.endsWith(' – '+codes[j]+' – '+origin(chosen,t).label)))
+}
+`,browser)
+console.log('Dashboard, pinned alternatives, overlaps and printed groups passed')

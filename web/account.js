@@ -4,9 +4,10 @@ async function api(action,payload,rev){
  if(!result)throw Error('Session expired. Sign in again.')
  return result
 }
-async function boot(){
+async function boot(local){
  try{
-  account=await gateway('session')
+  account=local||await gateway('session')
+  if(!account&&typeof setDemo==='function'){localForm();return}
   if(!account){gateActions.innerHTML=loginUI();return}
   if(!account.name){
    gateActions.innerHTML='<form><label>Advisor name<input name=name required maxlength=70></label><button class=primary>Create advisor profile</button></form><button class=plain onclick="signOut()">Sign out</button>'
@@ -18,12 +19,12 @@ async function boot(){
    return
   }
   lastSaved=JSON.stringify(account.records)
-  for(const filename of ['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','dashboard']){
-   await new Promise((ok,fail)=>{const script=document.createElement('script');script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js';document.body.append(script)})
-  }
+  await Promise.all(['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','dashboard'].map(filename=>new Promise((ok,fail)=>{
+   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js';document.body.append(script)
+  })))
   accountName.textContent=account.admin?'Admin':'Advisor'
   accountName.title=account.name
-  loadTermPlans();if(typeof setDemo==="function")setDemo()
+  loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()
   document.body.classList.remove('waiting')
   gate.hidden=true
   if(account.admin&&localStorage.getItem('bucRecords2')&&!account.rev)profilePanel()
@@ -38,7 +39,7 @@ function saveRecords(list){
   try{
    const response=await api('records',JSON.parse(encoded),account.rev)
    account.rev=response.rev;saveError=false
-   if(pendingWrites===1)syncState.textContent='Saved to your account'
+   if(pendingWrites===1)syncState.textContent=account.local?'Saved on this device':'Saved to your account'
    return true
   }catch(e){saveError=true;syncState.textContent='Unsaved · '+e.message;return false}
   finally{pendingWrites--}
@@ -52,6 +53,7 @@ async function publishSchedules(terms,active){
  account.calendarRev=result.rev
 }
 function profilePanel(){
+ if(account.local)return localPanel()
  const legacy=account.admin&&localStorage.getItem('bucRecords2')
  modal('My account','<p><b>'+esc(account.name)+'</b> · '+(account.admin?'Administrator':'Advisor')+'</p><p>'+esc(account.email)+'</p><p>Student records and plans are private to your account. Original PDFs stay in this browser. The active schedule is shared.</p>'+(legacy?'<button onclick="importOld()">Import previous browser records</button><small>Moves the previous planner records and schedules into this account. Only schedules are shared.</small>':'')+'<p><button class=primary onclick="leavePlanner()">Sign out</button></p>')
 }

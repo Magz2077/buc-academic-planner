@@ -26,6 +26,7 @@ function pdfTransaction(mode,action){
 async function storePDFs(pairs){
  const entries=pairs.filter(([,file])=>file).map(([a,file])=>[a,file,crypto.randomUUID()])
  if(!entries.length)return
+ if(account.local)for(const row of entries)row[1]=await sealBytes(await row[1].arrayBuffer(),'PDF '+row[2])
  await pdfTransaction('readwrite',store=>{for(const [,file,key] of entries)store.put(file,key)})
  for(const [a,,key] of entries)a.pdfKey=key
 }
@@ -78,7 +79,7 @@ async function studentPDF(i){
  if(a.pdfKey){
   try{
    const file=await pdfTransaction('readonly',store=>store.get(a.pdfKey))
-   if(file)return showPDF(file,panel)
+   if(file)return showPDF(account.local?new File([await openBytes(file,'PDF '+a.pdfKey)],'Statement.pdf',{type:'application/pdf'}):file,panel)
   }catch{msg.textContent='Browser storage is unavailable. Try again in this profile.';return}
  }
  msg.textContent='Attach the original BUC statement for this student. The PDF stays in this browser. Courses and grades remain unchanged.'

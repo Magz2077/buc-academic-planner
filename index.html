@@ -3,11 +3,11 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#192939;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:6vh auto;padding:24px}header,footer,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header,footer{justify-content:space-between}header{font-weight:650}header span{font-size:14px;color:#00766d;background:#d9f1ea;border-radius:20px;padding:5px 14px}article{background:white;border:1px solid #dfe5eb;border-radius:20px;overflow:hidden;padding:clamp(22px,6vw,65px);margin:26px 0}h1{font-size:clamp(32px,5.2vw,54px);line-height:1.12;letter-spacing:-.04em;margin:0 0 20px;max-width:650px}p{color:#506076;max-width:620px}a{color:#006e65;font-weight:600}a.btn{display:inline-block;background:#00786e;color:white;border-radius:9px;padding:13px 20px;text-decoration:none}.row{margin:30px 0}.row a+a{padding:10px}footer,small{font-size:14px;color:#566677}details{border-top:1px solid #e4e9ef;margin-top:22px;padding-top:16px}summary{cursor:pointer;font-weight:600}li{margin:10px 0}
 </style></head>
-<body><main><header>BUC Academic Planner <span id="release">v17.0.0</span></header>
+<body><main><header>BUC Academic Planner <span id="release">v18.0.0</span></header>
 <article><h1>Plan a semester for each student.</h1>
 <p>Review retakes, check academic warnings and build conflict-free timetables. Print individual advising forms or combine a group into one PDF.</p>
-<div class="row"><a class="btn" href="https://buc-advising-ma26.mahmoud-adel-1748.chatgpt.site/">Sign in or create an advisor account</a><a href="web/?demo=1">Try sample plans →</a></div>
-<small>Sign in with ChatGPT to open the secure planner. You get a private student list and the timetable published by the administrator. The sample planner runs in this tab with fictional records.</small>
+<div class="row"><a class="btn" href="web/">Open advisor planner</a><a href="web/?demo=1">Try sample plans →</a></div>
+<small>No online account required. Create a password-protected profile on this device. Plans and PDFs stay in your browser. Download encrypted plan backups before switching devices or clearing browser data.</small>
 <details><summary>Release history</summary><ul id="history"></ul></details></article>
 <footer>Faculty of Engineering · Academic advising<a href="https://github.com/Magz2077/buc-academic-planner/releases">GitHub releases</a></footer>
 </main><script>fetch('web/version.json',{cache:'no-store'}).then(r=>r.json()).then(data=>{document.querySelector('#release').textContent='v'+data.version;for(const [v,changes] of data.history){const item=document.createElement('li');item.textContent='v'+v+' · '+changes;document.querySelector('#history').append(item)}})</script></body></html>

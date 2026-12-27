@@ -59,11 +59,11 @@ let draftRows=[],scheduleGroup='',calendarFiles=[],calendarWarnings=[],calendarD
 function timeRows(groups){
  return Object.entries(groups).flatMap(([group,v])=>Object.entries(v).flatMap(([code,times])=>times.map(([day,start,len,type])=>({group,code,day:+day,start:+start,len:+len,type}))))
 }
-function manager(){
- if(!account.admin)return modal('Shared schedule','<p>'+termName(currentCalendar)+' · '+esc(currentCalendar.name||'BUC timetable')+'</p><p>Your administrator manages the schedule. You can choose groups for your own students.</p><button onclick="directory()">Browse groups</button>')
+function manager(editor=false){
+ if(!account.admin&&!(account.local&&editor===true))return modal('Shared schedule','<p>'+termName(currentCalendar)+' · '+esc(currentCalendar.name||'BUC timetable')+'</p><p>Your administrator manages the schedule. You can choose groups for your own students.</p><button onclick="directory()">Browse groups</button>'+(account.local?'<button onclick="manager(true)">Prepare schedule for GitHub</button><p>Only the repository owner can publish changes.</p>':''))
 
  const versions=[[fallID,baseCalendar],...Object.entries(schoolTerms)]
- modal('Semester schedules','<div class=batch><p class=entrynote>Shared with every advisor. Each schedule has its own draft plans. Student records and course histories are shared across terms.</p><label>Import schedule file (.json)<input type=file accept=".json,application/json" onchange="importTimetable(this)"></label><p class=entrynote>Use a formatted timetable from ChatGPT or an exported planner schedule. Review it before saving. Only timetable data is transferred.</p><div class=row><button class=primary onclick="editSchedule(false)">New schedule</button><button onclick="exportTimetable()">Export active schedule</button><button onclick="editSchedule(true)">Edit active schedule</button><button onclick="directory()">Browse groups</button></div>'+versions.map(([key,c])=>'<div class=item><div><b>'+termName(c)+'</b><small>'+esc(c.name||'Original BUC timetable')+' · '+Object.keys(c.groups).length+' groups</small></div>'+(key===activeID?'<span class=tag>Active</span>':'<button onclick="switchTerm(\''+key+'\')">Use schedule</button>')+'</div>').join('')+'<output class=danger></output></div>')
+ modal('Semester schedules','<div class=batch><p class=entrynote>'+(account.local?'Drafts stay in this tab. Choose Download to publish, then upload shared.json through GitHub.':'Shared with every advisor.')+' Each schedule has its own draft plans. Student records and course histories are shared across terms.</p><label>Import schedule file (.json)<input type=file accept=".json,application/json" onchange="importTimetable(this)"></label><p class=entrynote>Use a formatted timetable from ChatGPT or an exported planner schedule. Review it before saving. Only timetable data is transferred.</p><div class=row><button class=primary onclick="editSchedule(false)">New schedule</button><button onclick="exportTimetable()">Export active schedule</button><button onclick="editSchedule(true)">Edit active schedule</button><button onclick="directory()">Browse groups</button></div>'+versions.map(([key,c])=>'<div class=item><div><b>'+termName(c)+'</b><small>'+esc(c.name||'Original BUC timetable')+' · '+Object.keys(c.groups).length+' groups</small></div>'+(account.local?'<button onclick="publishFile(\''+key+'\')">Download to publish</button>':key===activeID?'<span class=tag>Active</span>':'<button onclick="switchTerm(\''+key+'\')">Use schedule</button>')+'</div>').join('')+'<output class=danger></output></div>')
  dlg.scrollTop=0
 }
 function editSchedule(copy){
@@ -71,7 +71,7 @@ function editSchedule(copy){
  draftRows=copy?timeRows(timetable):[]
  scheduleGroup=draftRows[0]?.group||''
  calendarFiles=[];calendarWarnings=[]
- modal(copy?'Edit a copy':'New schedule','<div class=batch><div class=fields><label>Starting year<input id=calYear type=number min=2000 max=2100 value="'+calendarDraft.year+'"></label><label>Semester<select id=calSemester><option value=1>1 · Fall</option><option value=2>2 · Spring</option></select></label></div><label>Schedule name (optional)<input maxlength=60 id=calName value="'+esc(calendarDraft.name)+'" placeholder="e.g. Final timetable"></label><label>Upload timetable PDFs<input type=file accept=".pdf,application/pdf" multiple id=calInput></label><p class=entrynote>Select the BUC timetable PDFs together or add one at a time. Use the same grid layout as the Fall 2026 files. A matching group replaces its draft entries. You can also add meetings manually.</p><div id=importLog role=status></div><div id=calBody></div><div class=bottom><output class=danger id=calError role=alert></output><div class=row><button onclick="manager()">Cancel</button><button class=primary id=calSave onclick="saveSchedule()">Save as new schedule</button></div></div></div>')
+ modal(copy?'Edit a copy':'New schedule','<div class=batch><div class=fields><label>Starting year<input id=calYear type=number min=2000 max=2100 value="'+calendarDraft.year+'"></label><label>Semester<select id=calSemester><option value=1>1 · Fall</option><option value=2>2 · Spring</option></select></label></div><label>Schedule name (optional)<input maxlength=60 id=calName value="'+esc(calendarDraft.name)+'" placeholder="e.g. Final timetable"></label><label>Upload timetable PDFs<input type=file accept=".pdf,application/pdf" multiple id=calInput></label><p class=entrynote>Select the BUC timetable PDFs together or add one at a time. Use the same grid layout as the Fall 2026 files. A matching group replaces its draft entries. You can also add meetings manually.</p><div id=importLog role=status></div><div id=calBody></div><div class=bottom><output class=danger id=calError role=alert></output><div class=row><button onclick="manager(true)">Cancel</button><button class=primary id=calSave onclick="saveSchedule()">Save as new schedule</button></div></div></div>')
  calSemester.value=calendarDraft.semester
  calInput.onchange=()=>importSchedules([...calInput.files])
  scheduleBody();dlg.scrollTop=0
@@ -144,7 +144,7 @@ function meetingEditor(i,fresh=false){
  panel.showModal()
 }
 async function saveSchedule(){
- if(!account.admin)return
+ if(!account.admin&&!account.local)return
  if(calInput.disabled)return
  if(!calYear.value||!calYear.checkValidity())return calError.textContent='Enter the starting year.'
  if(!draftRows.length)return calError.textContent='Upload a schedule or add a meeting first.'
@@ -156,8 +156,8 @@ async function saveSchedule(){
  }
  const id=crypto.randomUUID(),c={year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'Schedule '+(Object.keys(schoolTerms).length+1),groups}
  if(!confirm('Save '+termName(c)+' with '+Object.keys(groups).length+' groups and '+draftRows.length+' meetings? '+(calendarWarnings.length?'Some files failed to import. ':'')+'Review the timetable before using it.'))return
- try{await publishSchedules({...schoolTerms,[id]:c},activeID)}catch(e){return calError.textContent=e.message}
- schoolTerms[id]=c;calendarFiles=[];draftRows=[];manager()
+ try{if(!account.local)await publishSchedules({...schoolTerms,[id]:c},activeID)}catch(e){return calError.textContent=e.message}
+ schoolTerms[id]=c;calendarFiles=[];draftRows=[];manager(true)
 }
 async function switchTerm(id){
  if(!account.admin)return

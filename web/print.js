@@ -19,7 +19,7 @@ function drawSheet(canvas,template,page,fields){
  put(currentCalendar.year+' / '+(+currentCalendar.year+1),888,148,170)
  put(s.name,838,178,275);put(s.id,495,178,182)
  put(s.hours,812,208,109);put(s.g.toFixed(2),192,208,165)
- put(fields.warnings,475,208,145)
+ put(warningCount(s),475,208,145)
  if(fields.status)tick(Number(fields.status),236)
  put(fields.advisor||s.ta,146,551,149,13);put(fields.date,224,580,162,14)
  put(sum(s.plan),99,516,51)
@@ -54,9 +54,9 @@ function sheets(parent,fields){
 async function previewPlan(){
  if(!s?.plan.length)return
  try{await blankForm.decode()}catch{modal('Print plan','The advising form could not load. Refresh and try again.');return}
- modal('Academic advising form','<div class=toolbar><span class=muted>Landscape · Letter · '+s.plan.length+' courses · '+sum(s.plan)+' CH</span><button class=primary id=sendPrint>'+icon(2)+'Print / Save PDF</button></div><form class=advice id=advice><label>Advisor<input maxlength=70 name=advisor placeholder="Optional"></label><label>Date<input type=date name=date></label><label>Warnings<input type=number min=0 max=99 name=warnings placeholder="Optional"></label><label>Student status<select name=status><option value="">Leave blank</option><option value="887">منتظم</option><option value="807">متأخر</option><option value="734">منذر</option><option value="650">مراقب</option><option value="572">متعثر</option></select></label></form><div class=preview></div>')
+ modal('Academic advising form','<div class=toolbar><span class=muted>Landscape · Letter · '+s.plan.length+' courses · '+sum(s.plan)+' CH</span><button class=primary id=sendPrint>'+icon(2)+'Print / Save PDF</button></div><form class=advice id=advice><label>Advisor<input maxlength=70 name=advisor placeholder="Optional"></label><label>Date<input type=date name=date></label><label>Warnings<input type=number min=0 max=99 name=warnings readonly placeholder="Review"></label><label>Student status<select name=status><option value="">Leave blank</option><option value="887">منتظم</option><option value="807">متأخر</option><option value="734">منذر</option><option value="650">مراقب</option><option value="572">متعثر</option></select></label></form><div class=preview></div>')
  const form=dlg.querySelector('form'),preview=dlg.querySelector('.preview')
- const fields={...formFields,advisor:s.ta||formFields.advisor,date:formFields.date}
+ const fields={...formFields,warnings:warningCount(s),advisor:s.ta||account.name,date:formFields.date}
  for(let k in fields)form.elements[k].value=fields[k]
  function refresh(){Object.assign(fields,Object.fromEntries(new FormData(form)));sheets(preview,fields)}
  form.onsubmit=e=>e.preventDefault()

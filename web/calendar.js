@@ -1,6 +1,6 @@
 const originalSchedule=schedules
-const schoolTerms=JSON.parse(localStorage.getItem('bucCalendars')||'{}')
-const fallID='2026-1',activeID=localStorage.getItem('bucActive')||fallID
+const schoolTerms=account.calendar?.terms||{}
+const fallID='2026-1',activeID=account.calendar?.active||fallID
 const currentCalendar=schoolTerms[activeID]||{year:2026,semester:1,groups:originalSchedule}
 const termName=c=>'Semester '+c.semester+' · '+c.year+'/'+(+c.year+1)
 const groupPattern=/^(?:[1-4] (?:CES|EEC) [A-Z0-9(),-]{1,14}|Freshmen [A-Z]\d{1,2}|(?:Online|Common) Courses)$/
@@ -60,8 +60,10 @@ function timeRows(groups){
  return Object.entries(groups).flatMap(([group,v])=>Object.entries(v).flatMap(([code,times])=>times.map(([day,start,len,type])=>({group,code,day:+day,start:+start,len:+len,type}))))
 }
 function manager(){
+ if(!account.admin)return modal('Shared schedule','<p>'+termName(currentCalendar)+' · '+esc(currentCalendar.name||'BUC timetable')+'</p><p>Your administrator manages the schedule. You can choose groups for your own students.</p><button onclick="directory()">Browse groups</button>')
+
  const versions=[[fallID,baseCalendar],...Object.entries(schoolTerms)]
- modal('Semester schedules','<div class=batch><p class=entrynote>Saved in this browser. Each schedule has its own draft plans. Student records and course histories are shared across terms.</p><label>Import schedule file (.json)<input type=file accept=".json,application/json" onchange="importTimetable(this)"></label><p class=entrynote>Use a formatted timetable from ChatGPT or an exported planner schedule. Review it before saving. Only timetable data is transferred.</p><div class=row><button class=primary onclick="editSchedule(false)">New schedule</button><button onclick="exportTimetable()">Export active schedule</button><button onclick="editSchedule(true)">Edit active schedule</button><button onclick="directory()">Browse groups</button></div>'+versions.map(([key,c])=>'<div class=item><div><b>'+termName(c)+'</b><small>'+esc(c.name||'Original BUC timetable')+' · '+Object.keys(c.groups).length+' groups</small></div>'+(key===activeID?'<span class=tag>Active</span>':'<button onclick="switchTerm(\''+key+'\')">Use schedule</button>')+'</div>').join('')+'<output class=danger></output></div>')
+ modal('Semester schedules','<div class=batch><p class=entrynote>Shared with every advisor. Each schedule has its own draft plans. Student records and course histories are shared across terms.</p><label>Import schedule file (.json)<input type=file accept=".json,application/json" onchange="importTimetable(this)"></label><p class=entrynote>Use a formatted timetable from ChatGPT or an exported planner schedule. Review it before saving. Only timetable data is transferred.</p><div class=row><button class=primary onclick="editSchedule(false)">New schedule</button><button onclick="exportTimetable()">Export active schedule</button><button onclick="editSchedule(true)">Edit active schedule</button><button onclick="directory()">Browse groups</button></div>'+versions.map(([key,c])=>'<div class=item><div><b>'+termName(c)+'</b><small>'+esc(c.name||'Original BUC timetable')+' · '+Object.keys(c.groups).length+' groups</small></div>'+(key===activeID?'<span class=tag>Active</span>':'<button onclick="switchTerm(\''+key+'\')">Use schedule</button>')+'</div>').join('')+'<output class=danger></output></div>')
  dlg.scrollTop=0
 }
 function editSchedule(copy){
@@ -141,7 +143,8 @@ function meetingEditor(i,fresh=false){
  }
  panel.showModal()
 }
-function saveSchedule(){
+async function saveSchedule(){
+ if(!account.admin)return
  if(calInput.disabled)return
  if(!calYear.value||!calYear.checkValidity())return calError.textContent='Enter the starting year.'
  if(!draftRows.length)return calError.textContent='Upload a schedule or add a meeting first.'
@@ -153,12 +156,13 @@ function saveSchedule(){
  }
  const id=crypto.randomUUID(),c={year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'Schedule '+(Object.keys(schoolTerms).length+1),groups}
  if(!confirm('Save '+termName(c)+' with '+Object.keys(groups).length+' groups and '+draftRows.length+' meetings? '+(calendarWarnings.length?'Some files failed to import. ':'')+'Review the timetable before using it.'))return
- try{localStorage.setItem('bucCalendars',JSON.stringify({...schoolTerms,[id]:c}))}catch{return calError.textContent='Not enough browser storage. Schedule was not saved.'}
+ try{await publishSchedules({...schoolTerms,[id]:c},activeID)}catch(e){return calError.textContent=e.message}
  schoolTerms[id]=c;calendarFiles=[];draftRows=[];manager()
 }
-function switchTerm(id){
- if(!confirm('Switch schedules? Current plans are saved separately. New schedules start with automatic plans using existing student histories. Review levels, grades and groups before printing.'))return
- try{localStorage.setItem('bucActive',id);location.reload()}catch{dlg.querySelector('output').textContent='Unable to switch schedules. Check browser storage.'}
+async function switchTerm(id){
+ if(!account.admin)return
+ if(!confirm('Change the active schedule for every advisor? Current plans are saved separately. New schedules start with automatic plans using existing student histories. Review levels, grades and groups before printing.'))return
+ try{await writeQueue;if(saveError)return alert('Check unsaved changes before switching.');await publishSchedules(schoolTerms,id);location.reload()}catch(e){dlg.querySelector('output').textContent=e.message}
 }
 function loadTermPlans(){
  for(const a of data){

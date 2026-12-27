@@ -8,7 +8,7 @@ function semesterSelect(a){
 }
 function pdfTransaction(mode,action){
  return new Promise((ok,fail)=>{
-  const req=indexedDB.open('bucPlannerPDF',1)
+  const req=indexedDB.open(account.admin?'bucPlannerPDF':'bucPlannerPDF:'+account.user,1)
   req.onupgradeneeded=()=>req.result.createObjectStore('files')
   req.onerror=()=>fail(req.error)
   req.onsuccess=()=>{
@@ -94,7 +94,7 @@ async function studentPDF(i){
    if(String(record.id).trim()!==String(a.id).trim()){msg.textContent='The PDF student ID does not match this record.';return}
    const copy={...a}
    await storePDFs([[copy,file]])
-   try{localStorage.setItem('bucRecords2',JSON.stringify(data.map(v=>v===a?copy:v)))}catch(e){await erasePDFs([copy]);throw e}
+   try{if(!await saveRecords(data.map(v=>v===a?copy:v)))throw Error()}catch(e){await erasePDFs([copy]);throw e}
    a.pdfKey=copy.pdfKey
    render();if(dlg.open)batchHome()
    if(panel.open)showPDF(file,panel)

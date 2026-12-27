@@ -83,7 +83,7 @@ function courseHistory(d,a){
 }
 const first=c=>[1,2].includes(c[8]),codes=courses.map(c=>c[0])
 const homePages=Object.keys(timetable).filter(k=>/^Freshmen |^\d /.test(k))
-let data=JSON.parse(localStorage.getItem('bucRecords2')||localStorage.getItem('bucDemo1')||'null')||[['Omar Hassan',3.4,'EEC',[]],['Nour Ahmed',2.35,'EEC',['BAS022']],['Youssef Ali',2.4,'CES',[]],['Mariam Khaled',3,'EEC',[]],['Ali Mostafa',2.75,'CES',['BAS023']],['Farah Ibrahim',2.6,'EEC',['BAS041']]].map(([name,g,d,f],i)=>({name,g,d,f,id:'S-20'+(101+i),request:0}))
+let data=account.records
 for(let a of data){a.level??=2;a.pass??=courses.filter(c=>first(c)&&!a.f.includes(c[0])).map(c=>c[0]);a.hours??=a.pass.reduce((v,k)=>v+courses[codes.indexOf(k)][7],0)}
 let s=data[0],selected=()=>s.plan,limit=()=>s.g<2.4?14:s.g>=3&&s.request===2?21:18
 const sum=p=>p.reduce((n,i)=>n+courses[i][7],0)
@@ -206,12 +206,12 @@ function allocation(){
   return '<div class=foot><b>'+codes[i]+' · '+courses[i][1]+'</b>'+(row?' <span class="tag warn">Outside preferred group</span>':'')+(assigned[i].split?' <span class=tag>Split groups</span>':'')+assigned[i].times.map(t=>'<small><b>'+origin(assigned[i],t).page+'</b> · '+timesText([t])+'</small>').join('')+(row?reasonsHTML(row):'')+'</div>'
  }).join('')+'<button onclick="batchHome()">Batch plans</button>')
 }
-function generate(){if(!s)return entry();s.plan=best();render();modal('Plan generated','<p>'+s.plan.length+' courses selected for '+esc(s.name)+' ('+sum(s.plan)+' of '+limit()+' CH).</p><p>Scheduled retakes come first. Review electives and other online courses separately.</p><button class=primary onclick="dlg.close()">Review plan</button>')}
+function generate(){if(!s)return entry();if(s.plan?.length&&!confirm('Rebuild this course plan? The planner keeps fixed group choices for eligible courses.'))return;s.plan=best();render();modal('Plan generated','<p>'+s.plan.length+' courses selected for '+esc(s.name)+' ('+sum(s.plan)+' of '+limit()+' CH).</p><p>Scheduled retakes come first. Review electives and other online courses separately.</p><button class=primary onclick="dlg.close()">Review plan</button>')}
 function person(a,action){return '<button class="plain person" onclick="'+action+'"><span class="avatar big">'+esc(a.name.trim().split(/ +/).slice(0,2).map(n=>n[0]).join(''))+'</span><div><strong>'+esc(a.name)+'</strong><small>'+esc(a.id)+' · '+a.d+' · Level '+a.level+' · '+cohort(a)+'</small>'+(a.ta||a.home||a.retake?'<small>'+esc([a.ta,groupNames(a)].filter(Boolean).join(' · '))+'</small>':'')+'</div><span class=end>'+icon(4)+'</span></button>'}
 function render(){
-printBtn.disabled=!s||!s.plan?.length;if(!s){localStorage.setItem("bucRecords2","[]");app.innerHTML='<article class=foot>No students saved. Use Add student to begin.</article>';return}
+printBtn.disabled=!s||!s.plan?.length;if(!s){saveRecords([]);app.innerHTML='<article class=foot><h2>Start your student list</h2><p>Set your advisor name and group in Upload defaults. Then enter one record or upload multiple statements in Batch plans.</p><button class=primary onclick="entry()">Add your first student</button></article>';return}
 s.plan??=best();let accepted=[];for(let i of s.plan)if(courses[i]&&!reason(i,accepted))accepted.push(i);s.plan=accepted;s.pins=Object.fromEntries(Object.entries(s.pins||{}).filter(([k])=>accepted.includes(+k)));assigned=solve(accepted);printBtn.disabled=!accepted.length
-localStorage.setItem('bucRecords2',JSON.stringify(data))
+saveRecords(data)
 let p=selected(),used=sum(p),stat=(a,b)=>'<div class=stat><small>'+a+'</small><b>'+b+'</b></div>'
 let grid='',days=['Day','Sat','Sun','Mon','Tue','Wed','Thu']
 for(let r=0;r<7;r++)for(let k=0;k<9;k++){
@@ -227,18 +227,29 @@ buckets[repeat?0:why==='Passed'?14:kind==='Elective'?11:kind==='Specialization'?
 for(let k of s.f)if(!codes.includes(k))buckets[0].push('<div class=notice>'+esc(k)+' · No verified section this semester</div>')
 let titles=['Retakes',...Array.from({length:10},(_,i)=>'Term '+(i+1)+' · '+(i%2?'Spring':'Fall')),'University electives','Specialization electives','Other online courses','Passed courses']
 let list=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>buckets[i].length?'<details '+(i===0||i===11||i===s.level*2-2+currentCalendar.semester||buckets[i].some(x=>x.includes(' checked'))?'open':'')+'><summary>'+titles[i]+' ('+buckets[i].length+')</summary>'+buckets[i].join('')+'</details>':'').join('')
-app.innerHTML='<div class=print>BUC Engineering · '+termName(currentCalendar)+' · Advising draft</div><article class="profile row">'+person(s,'students()')+stat('CGPA',s.g.toFixed(2))+stat('Passed hours',s.hours+' CH')+stat('Bylaw','2022')+'<div class="row stat" style="flex:1.6"><div class=ring style="background:conic-gradient(#008679 '+used/limit()*100+'%,#e7eeef 0)"></div><div><small>Credit hours</small><b>'+used+' / '+limit()+'</b></div></div>'+statementButton(s,data.indexOf(s))+'<button onclick="edit()">'+icon(5)+'Edit record</button></article><div class=layout><article><div class="row between panel"><h2>Course selection</h2><span class=muted>'+p.length+' selected</span></div>'+list+'<div class="row between foot"><b>'+ (limit()-used)+' CH remaining</b><button onclick="s.plan=[];s.pins={};render()" class=plain>Clear plan</button></div>'+(s.g>=3?'<div class=foot><button class=plain onclick="overload()">'+(limit()===21?'21 CH draft · Approval required':'Explore a 21 CH plan')+'</button></div>':'')+'</article><article><div class="row between panel"><h2>Weekly timetable</h2><button class=smallbtn onclick="pickGroups()">Choose groups</button></div><div class=scroll><div class=week>'+grid+'</div></div><div class="foot row">'+s.d+(Object.keys(s.pins).length?' · Manual groups': ' · Automatic groups')+(Object.values(assigned).some(o=>o.split)?' · Split':'')+' <button class="plain end" onclick="allocation()">Group details</button></div></article></div>'
+app.innerHTML='<div class=print>BUC Engineering · '+termName(currentCalendar)+' · Advising draft</div><article class="profile row">'+person(s,'students()')+stat('CGPA',s.g.toFixed(2))+stat('Passed hours',s.hours+' CH')+'<div class="row stat" style="flex:1.6"><div class=ring style="background:conic-gradient(#008679 '+used/limit()*100+'%,#e7eeef 0)"></div><div><small>Credit hours</small><b>'+used+' / '+limit()+'</b></div></div><button class="'+(warningCount(s)>0?'hasWarning':'')+'" onclick="warningEditor()">Warnings · '+(warningCount(s)===''?'Review':warningCount(s))+'</button>'+statementButton(s,data.indexOf(s))+'<button onclick="edit()">'+icon(5)+'Edit record</button>'+creditPicker()+'</article><div class=layout><article><div class="row between panel"><h2>Course selection</h2><span class=muted>'+p.length+' selected</span></div>'+list+'<div class="row between foot"><b>'+ (limit()-used)+' CH remaining</b><button onclick="s.plan=[];s.pins={};render()" class=plain>Clear plan</button></div></article><article><div class="row between panel"><h2>Weekly timetable</h2><button class=smallbtn onclick="pickGroups()">Choose groups</button></div><div class=scroll><div class=week>'+grid+'</div></div><div class="foot row">'+s.d+(Object.keys(s.pins).length?' · Manual groups': ' · Automatic groups')+(Object.values(assigned).some(o=>o.split)?' · Split':'')+' <button class="plain end" onclick="allocation()">Group details</button></div></article></div>'
 }
 function toggle(i){if(s.plan.includes(i))s.plan=s.plan.filter(j=>j!==i);else if(!reason(i,s.plan))s.plan.push(i);render()}
 function modal(title,body){dlg.innerHTML='<div class="row between"><h2>'+title+'</h2><button class=plain aria-label=Close onclick="dlg.close()">'+icon(7)+'</button></div>'+body;if(!dlg.open)dlg.showModal()}
-function students(){modal('Students','<div class=row><button class=primary onclick="entry()">＋ Add student</button><button onclick="entry();pdfInput.click()">Upload PDF</button><button onclick="batchHome()">Batch plans</button></div>'+data.map((a,i)=>person(a,'choose('+i+')').replace(icon(4),a.g.toFixed(2))).join(''))}
+function students(){
+ modal('Students · '+data.length,'<div class=batch><div class=row><button class=primary onclick="entry()">＋ Add student</button><button onclick="entry();pdfInput.click()">Upload PDF</button><button onclick="batchHome()">Batch plans</button></div><div class=fields><label>Find student<input id=studentQuery type=search placeholder="Name, ID or group"></label><label>Warnings<select id=warningFilter><option value="">All students</option><option value="warn">One or more warnings</option><option value="clear">Zero warnings</option><option value="missing">Review CGPAs</option></select></label></div><div id=roster></div></div>')
+ function refreshRoster(){
+  const q=studentQuery.value.trim().toLowerCase(),f=warningFilter.value
+  roster.innerHTML=data.map((a,i)=>{
+   const n=warningCount(a)
+   if(![a.name,a.id,a.d,a.home,a.retake].join(' ').toLowerCase().includes(q)||f&&f!==(n===''?'missing':n?'warn':'clear'))return ''
+   return person(a,'choose('+i+')').replace(icon(4),'<span class="tag '+(n>0?'warn':'')+'">'+warningLabel(a)+'</span>')
+  }).join('')||'<p>No matching students</p>'
+ }
+ studentQuery.oninput=warningFilter.onchange=refreshRoster;refreshRoster();dlg.scrollTop=0
+}
 function choose(i){s=data[i];dlg.close();render()}
 function edit(){entry(s,true)}
 
 function homeSelect(value='',d=''){return '<option value="">No preference</option>'+homePages.filter(k=>!d||k.startsWith('Freshmen')||k.includes(d)).map(k=>'<option '+(k===value?'selected':'')+'>'+esc(k)+'</option>').join('')}
 function entry(a={pass:[],f:[]},editing=false,msg='',reviewIndex=null){
 let draft={...a};let extra=a.f.filter(k=>!codes.includes(k))
-modal(reviewIndex!==null?'Review statement':editing?'Edit student':'Add student',(editing||reviewIndex!==null?'':'<label>Upload one or more BUC transcripts or enter details below<input id=pdfInput type=file multiple accept=".pdf,application/pdf" onchange="this.files.length>1?importBatch(this.files):readPDF(this)"></label>')+'<div class=entrynote id=note>'+esc(msg||'Original PDFs are saved in this browser. Saved records stay in this browser. Use a private device.')+'</div><form id=record><div class=fields>'+[['name','Student name'],['id','Student ID'],['g','Cumulative GPA','type=number step=.01 min=0 max=4'],['hours','Passed hours','type=number min=0 max=300'],['level','Level (1 Freshmen, 2–5 years 1–4)','type=number min=1 max=5']].map(([k,title,attrs])=>'<label>'+title+'<input name="'+k+'" '+(attrs||'maxlength=90')+' required value="'+esc(a[k])+'"></label>').join('')+'<label>Department<select required name=d><option value="">Choose…</option>'+['EEC','CES'].map(d=>'<option '+(a.d===d?'selected':'')+'>'+d+'</option>').join('')+'</select></label><label>Advisor name for form (optional)<input name=ta maxlength=80 value="'+esc(a.ta)+'"></label><label>Semester courses<select name=home>'+semesterSelect(a)+'</select></label><label>Failed courses (retakes)<select name=retake>'+retakeSelect(a.retake,a.d)+'</select></label></div><p><b>Course history</b></p><div class=entrynote>Check results before saving. Unrecorded prerequisites remain blocked.</div>'+'<div id="historyRows">'+(a.d?courseHistory(a.d,a):'Choose a department to load its course map.')+'</div>' +'<label>Other failed codes, separated by commas<input name=extra value="'+esc(extra.join(', '))+'"></label><p class=entrynote>Saving regenerates the plan and resets group choices and credit limits.</p><div id=err class=danger role=alert></div><div class=row><button class=primary>Save and plan</button><button type=button onclick="dlg.close()">Cancel</button>'+(editing?'<button class="end danger" type=button onclick="removeStudent()">Delete record</button>':'')+'</div></form>')
+modal(reviewIndex!==null?'Review statement':editing?'Edit student':'Add student',(editing||reviewIndex!==null?'':'<label>Upload one or more BUC transcripts or enter details below<input id=pdfInput type=file multiple accept=".pdf,application/pdf" onchange="this.files.length>1?importBatch(this.files):readPDF(this)"></label>')+'<div class=entrynote id=note>'+esc(msg||'Original PDFs are saved in this browser. Records sync to your private account. Use a private device.')+'</div><form id=record><div class=fields>'+[['name','Student name'],['id','Student ID'],['g','Cumulative GPA','type=number step=.01 min=0 max=4'],['hours','Passed hours','type=number min=0 max=300'],['level','Level (1 Freshmen, 2–5 years 1–4)','type=number min=1 max=5']].map(([k,title,attrs])=>'<label>'+title+'<input name="'+k+'" '+(attrs||'maxlength=90')+' required value="'+esc(a[k])+'"></label>').join('')+'<label>Department<select required name=d><option value="">Choose…</option>'+['EEC','CES'].map(d=>'<option '+(a.d===d?'selected':'')+'>'+d+'</option>').join('')+'</select></label><label>Advisor name for form (optional)<input name=ta maxlength=80 value="'+esc(a.ta??account.name)+'"></label><label>Semester courses<select name=home>'+semesterSelect(a)+'</select></label><label>Failed courses (retakes)<select name=retake>'+retakeSelect(a.retake,a.d)+'</select></label></div><p><b>Course history</b></p><div class=entrynote>Check results before saving. Unrecorded prerequisites remain blocked.</div>'+'<div id="historyRows">'+(a.d?courseHistory(a.d,a):'Choose a department to load its course map.')+'</div>' +'<label>Other failed codes, separated by commas<input name=extra value="'+esc(extra.join(', '))+'"></label><p class=entrynote>Saving regenerates the plan and resets group choices and credit limits.</p><div id=err class=danger role=alert></div><div class=row><button class=primary>Save and plan</button><button type=button onclick="dlg.close()">Cancel</button>'+(editing?'<button class="end danger" type=button onclick="removeStudent()">Delete record</button>':'')+'</div></form>')
 if(reviewIndex!==null){record.querySelector('button.primary').textContent='Update review';record.querySelector('button[type=button]').onclick=reviewBatch}
 dlg.scrollTop=0
 const original=pendingPDF.get(a)
@@ -260,7 +271,7 @@ record.onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),v=k=>(
 if(!id||!name||data.some(b=>(!editing||b!==s)&&b.id===id)){err.textContent='Enter a name and unique student ID.';return}
 let other=v('extra').split(/[,\s]+/).filter(Boolean).map(k=>k.toUpperCase())
 if(other.some(k=>!/^\w{3,12}$/.test(k)||codes.some(c=>c.toUpperCase()===k))){err.textContent='Use the term lists for known courses. Enter other codes without spaces.';return}
-let b={scheduleID:activeID,termPlans:editing?s.termPlans:undefined,id,name,ta:v('ta'),home:v('home'),retake:v('retake'),d:v('d'),hours:+v('hours'),level:+v('level'),g:+v('g'),f:[...codes.filter(k=>v(k)==='Failed'),...new Set(other)],pass:codes.filter(k=>v(k)==='Passed'),request:0}
+let b={history:a.history||[],scheduleID:activeID,termPlans:editing?s.termPlans:undefined,id,name,ta:v('ta'),home:v('home'),retake:v('retake'),d:v('d'),hours:+v('hours'),level:+v('level'),g:+v('g'),f:[...codes.filter(k=>v(k)==='Failed'),...new Set(other)],pass:codes.filter(k=>v(k)==='Passed'),request:0}
 if(original)pendingPDF.set(b,original)
 if(editing&&a.pdfKey)b.pdfKey=a.pdfKey
 if(reviewIndex!==null){queue[reviewIndex]={...queue[reviewIndex],a:b,checked:true,warning:'Reviewed'};reviewBatch();return}
@@ -270,7 +281,7 @@ if(original){
  try{
   await storePDFs([[b,original]])
   if(!btn.isConnected||!dlg.open){await erasePDFs([b]);return}
-  localStorage.setItem('bucRecords2',JSON.stringify([b,...data]))
+  if(!await saveRecords([b,...data]))throw Error('Save failed')
  }catch{if(b.pdfKey)await erasePDFs([b]).catch(()=>{});err.textContent='Could not save this PDF. Check browser storage.';btn.disabled=false;return}
  pendingPDF.delete(b)
 }
@@ -278,14 +289,16 @@ if(editing)data[data.indexOf(s)]=b;else data.unshift(b)
 s=b;dlg.close();render()}
 }
 function removeStudent(){confirmRemoval([s],false)}
-function overload(){
- const high=limit()===21,blocked=high&&sum(s.plan)>18
- modal('Planning limit','<p>With a CGPA of 3.00 or higher, you can explore a 21 CH plan. The standard limit is 18 CH. Request approval through the university before registering for more.</p>'+(blocked?'<p>Remove courses until the plan totals 18 CH or less to return to the standard limit.</p>':'<button class=primary onclick="setDraftLimit('+(high?18:21)+')">'+(high?'Return to 18 CH':'Plan up to 21 CH')+'</button>'))
+function creditPicker(){
+ if(s.g<3)return ''
+ const high=limit()===21
+ return '<div class="creditPicker row"><b>Planning limit</b><div class=row><button aria-pressed="'+!high+'" onclick="setDraftLimit(18)">18 CH</button><button aria-pressed="'+high+'" onclick="setDraftLimit(21)">21 CH</button></div><span>'+(high?'Add eligible courses below. University approval is required above 18 CH.':'CGPA 3.00 or higher qualifies for a 21 CH request.')+'</span></div>'
 }
 function setDraftLimit(n){
- if(n===21&&s.g<3||sum(s.plan)>n)return
+ if(!s||s.g<3||![18,21].includes(n))return
+ if(sum(s.plan)>n)return modal('Keep your courses','<p>Remove '+(sum(s.plan)-n)+' CH before returning to 18 CH. No courses were removed.</p><button onclick="dlg.close()">Review courses</button>')
  s.request=n===21?2:0
- dlg.close();render()
+ render()
 }
 function rules(){modal('Advising rules','<p>Below 2.40 CGPA · 14 CH<br>2.40 and above · 18 CH<br>3.00 and above · 21 CH with approval</p><p>'+termName(currentCalendar)+' · All '+Object.keys(timetable).length+' schedule pages are listed under Groups. The planner uses the 2022 bylaw and honors manual choices first, then minimizes departures from the preferred group and then split courses. Lectures may move to another group of the same year and department. Tutorials and labs stay together. Different courses can use different groups. The course map shows recommended terms separately from current availability. Online entries are alternatives and split cells reserve the full period.</p><p>Generate plan replaces selections, prioritizing available retakes and then earlier core courses. Select electives and projects separately. Changing a selection can change the suggested groups. Seat counts and registration permissions are not available.</p><p>Unverified codes and incomplete groups are for reference only. Confirm flagged course codes, project requirements and elective eligibility before registration.</p><p>PDF import supports text-based BUC statements. Review all results before use. This is a planning draft and does not register courses.</p>')}
 function parse(pages){
@@ -307,7 +320,9 @@ if(grade&&!['W','I'].includes(grade))a.grades[k]=grade
 }}
 for(let [k,g] of Object.entries(a.grades))(/^F/.test(g)?a.f:a.pass).push(k)
 if(!a.id||!Object.keys(a.grades).length)throw Error()
-return [a,'Review the extracted details and '+Object.keys(a.grades).length+' results. '+(unmatched.length?'Check unmatched courses manually: '+unmatched.join(', '):'')]
+a.history=semesterCGPAs(pages)
+if(a.history.length)a.g=a.history.at(-1).g
+return [a,warningLabel(a)+' · '+a.history.length+' recorded terms. Review the extracted details and '+Object.keys(a.grades).length+' results. '+(unmatched.length?'Check unmatched courses manually: '+unmatched.join(', '):'')]
 }
 async function extractStatement(file){
  let pdf=await import('./pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs'

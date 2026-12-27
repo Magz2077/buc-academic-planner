@@ -68,7 +68,7 @@ function reviewBatch(){
   let a=r.a,problem=issue(r,n)
   if(problem)r.checked=false
   if(r.checked)count++
-  return '<div class=item><input type=checkbox aria-label="Include file '+(n+1)+'" '+(r.checked?'checked ':'')+(problem?'disabled ':'')+'onchange="queue['+n+'].checked=this.checked;reviewBatch()"><div><b>'+esc(a?.name||r.file)+'</b><small>'+esc(a?[r.file,a.id,a.d,'CGPA '+(a.g??'—'),a.hours+' CH',a.f.length+' failed',a.ta,groupNames(a)].filter(Boolean).join(' · '):'')+'</small><small class=danger>'+esc(problem||r.warning)+'</small></div><button class=smallbtn onclick="showPDF(queue['+n+'].original)">View PDF</button>'+(a?'<button onclick="entry(queue['+n+'].a,false,queue['+n+'].warning,'+n+')">Review</button>':'')+'</div>'
+  return '<div class=item><input type=checkbox aria-label="Include file '+(n+1)+'" '+(r.checked?'checked ':'')+(problem?'disabled ':'')+'onchange="queue['+n+'].checked=this.checked;reviewBatch()"><div><b>'+esc(a?.name||r.file)+'</b><small>'+esc(a?[r.file,a.id,a.d,'CGPA '+(a.g??'—'),a.hours+' CH',a.f.length+' failed',warningLabel(a),a.ta,groupNames(a)].filter(Boolean).join(' · '):'')+'</small><small class=danger>'+esc(problem||r.warning)+'</small></div><button class=smallbtn onclick="showPDF(queue['+n+'].original)">View PDF</button>'+(a?'<button onclick="entry(queue['+n+'].a,false,queue['+n+'].warning,'+n+')">Review</button>':'')+'</div>'
  }).join('')
  modal('Review statements','<div class=batch><p class=entrynote>Verify student details and results before saving. Files with unmatched results start unchecked. Only checked students will be added.</p>'+rows+'<div class="bottom row"><button onclick="batchHome()">Back</button><button class="primary end" '+(!count?'disabled':'')+' onclick="saveBatch()">Save and generate ('+count+')</button></div></div>')
  dlg.scrollTop=top
@@ -82,8 +82,8 @@ async function saveBatch(){
  try{
   await storePDFs(added.map((a,i)=>[a,picked[i].original]))
   if(!save.isConnected||!dlg.open){await erasePDFs(added);return}
-  localStorage.setItem('bucRecords2',JSON.stringify([...added,...data]))
- }catch{await erasePDFs(added).catch(()=>{});return modal('Browser storage unavailable','<p>Records and PDFs could not be saved. Check available storage.</p><button onclick="reviewBatch()">Back</button>')}
+  if(!await saveRecords([...added,...data]))throw Error()
+ }catch{await erasePDFs(added).catch(()=>{});return modal('Save failed','<p>Records and PDFs could not be saved. Check your connection and browser storage.</p><button onclick="reviewBatch()">Back</button>')}
  data.unshift(...added);s=added[0];selectedIDs=new Set(added.map(a=>a.id));queue=[];render();batchHome()
 }
 function batchHome(){
@@ -94,7 +94,7 @@ function batchHome(){
   if(!cache.has(key))cache.set(key,groupReport(a))
   return cache.get(key)
  })
- let list=data.map((a,i)=>!reports[i]||!matchesReport(reports[i],deviationFilter)?'':'<div class=item><input type=checkbox aria-label="Include '+esc(a.name)+'" data-student="'+i+'" '+(selectedIDs.has(a.id)?'checked':'')+' onchange="selectBatch()"><div><b>'+esc(a.name)+'</b><small>'+esc([a.id,a.ta,groupNames(a)].filter(Boolean).join(' · '))+' · '+a.d+' · '+(a.plan?.length?a.plan.length+' courses · '+sum(a.plan)+' CH':a.plan?'No courses selected':'Plan pending')+(Object.keys(a.pins||{}).length?' · Manual groups':'')+'</small>'+reportHTML(reports[i])+'</div>'+statementButton(a,i)+'<button class=smallbtn onclick="choose('+i+')">Open plan</button></div>').join('')
+ let list=data.map((a,i)=>!reports[i]||!matchesReport(reports[i],deviationFilter)?'':'<div class=item><input type=checkbox aria-label="Include '+esc(a.name)+'" data-student="'+i+'" '+(selectedIDs.has(a.id)?'checked':'')+' onchange="selectBatch()"><div><b>'+esc(a.name)+'</b><small>'+esc([a.id,warningLabel(a),a.ta,groupNames(a)].filter(Boolean).join(' · '))+' · '+a.d+' · '+(a.plan?.length?a.plan.length+' courses · '+sum(a.plan)+' CH':a.plan?'No courses selected':'Plan pending')+(Object.keys(a.pins||{}).length?' · Manual groups':'')+'</small>'+reportHTML(reports[i])+'</div>'+statementButton(a,i)+'<button class=smallbtn onclick="choose('+i+')">Open plan</button></div>').join('')
  modal('Batch plans','<div class=batch><div class=row><button onclick="uploadSettings(true)">Upload defaults</button><span class=muted>'+esc([uploadPrefs.ta,groupNames(uploadPrefs)].filter(Boolean).join(' · ')||'No defaults set')+'</span></div><label>Upload statements<input type=file multiple accept=".pdf,application/pdf" onchange="importBatch(this.files)"></label><p class=entrynote>Choose one PDF per student. Original PDFs stay in this browser when you save records.</p>'+(queue.length?'<button onclick="reviewBatch()">Resume statement review</button>':'')+'<div class=fields><label>Filter by advisor<select onchange="filterTA=this.value;batchHome()"><option value="">All advisors</option>'+[...new Set(data.map(a=>a.ta).filter(Boolean))].map(v=>'<option '+(v===filterTA?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label>Filter by group<select onchange="filterGroup=this.value;batchHome()">'+homeSelect(filterGroup).replace('No preference','All groups')+'</select></label></div>'+reportFilter(reports.filter(Boolean))+'<div class="row foot"><button class=plain onclick="selectBatch(true)">Select all visible</button><button class=plain onclick="selectBatch(false)">Clear</button><button id=useSaved onclick="previewDefaults()">Apply saved defaults</button><b class=end id=selCount></b></div>'+(list||'<p>No students match these filters.</p>')+'<div class=bottom><output id=batchMsg role=status></output><div class=row><button class=danger id=deleteChosen onclick="confirmRemoval(chosen(),true)">Delete selected</button><button id=prefButton onclick="groupPreferences()">Group preference</button><button id=regenerate onclick="regenerateBatch()">Generate plans</button><button id=combine class="primary end" onclick="exportSetup()">Combined PDF</button></div></div></div>')
  selectBatch();dlg.scrollTop=0
 }
@@ -133,7 +133,7 @@ function regenerateBatch(){
 }
 function exportSetup(){
  let list=chosen()
- modal('Combined advising PDF','<div class=batch><p>'+list.length+' students · '+list.reduce((n,a)=>n+Math.ceil(a.plan.length/7),0)+' pages · Letter landscape</p><div class=fields><label>Advisor override<input placeholder="Use saved advisor names" id=batchAdvisor maxlength=70 value=""></label><label>Date<input id=batchDate type=date value="'+esc(formFields.date)+'"></label></div><p class=entrynote>Each student starts on a new page. Warnings and status are left blank for individual review.</p><div class=row><button onclick="batchHome()">Back</button><button class="primary end" id=makePDF onclick="downloadBatch()">Create PDF</button></div><output id=pdfProgress role=status></output></div>')
+ modal('Combined advising PDF','<div class=batch><p>'+list.length+' students · '+list.reduce((n,a)=>n+Math.ceil(a.plan.length/7),0)+' pages · Letter landscape</p><div class=fields><label>Advisor override<input placeholder="Use saved advisor names" id=batchAdvisor maxlength=70 value=""></label><label>Date<input id=batchDate type=date value="'+esc(formFields.date)+'"></label></div><p class=entrynote>Each student starts on a new page. Check semester CGPAs before printing. Warnings are blank if history is missing.</p><div class=row><button onclick="batchHome()">Back</button><button class="primary end" id=makePDF onclick="downloadBatch()">Create PDF</button></div><output id=pdfProgress role=status></output></div>')
 }
 async function makeDocument(list,fields,progress,canvas,template){
  let doc=await PDFLib.PDFDocument.create()
@@ -143,7 +143,7 @@ async function makeDocument(list,fields,progress,canvas,template){
    asStudent(a,()=>{
     assigned=solve(a.plan)
     if(!assigned||sum(a.plan)>limit())throw Error('Review plan for '+a.id)
-    drawSheet(canvas,template,p,{...fields,advisor:fields.advisor||a.ta||''})
+    drawSheet(canvas,template,p,{...fields,advisor:fields.advisor||a.ta||account.name})
    })
    let jpeg=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not render page')),'image/jpeg',.94))
    let img=await doc.embedJpg(await jpeg.arrayBuffer())
@@ -172,9 +172,9 @@ async function downloadBatch(){
  finally{btn.disabled=false}
 }
 
-const uploadPrefs=JSON.parse(localStorage.getItem('bucUploadPrefs')||'{}')
+const uploadPrefs=JSON.parse(localStorage.getItem('bucUploadPrefs:'+account.user)||'null')||{ta:account.name}
 function applyDefaults(a){
- a.ta=uploadPrefs.ta||''
+ a.ta=uploadPrefs.ta||account.name
  const group=uploadPrefs.home
  a.home=allowedHome(a,group)?group:''
  const r=uploadPrefs.retake
@@ -187,7 +187,7 @@ function uploadSettings(batch=false){
  form.onsubmit=e=>{
   e.preventDefault()
   const prefs={ta:form.elements.advisor.value.trim(),home:form.elements.preferred.value,retake:form.elements.retake.value}
-  try{localStorage.setItem('bucUploadPrefs',JSON.stringify(prefs))}catch{form.querySelector('output').textContent='Unable to save in this browser.';return}
+  try{localStorage.setItem('bucUploadPrefs:'+account.user,JSON.stringify(prefs))}catch{form.querySelector('output').textContent='Unable to save in this browser.';return}
   Object.assign(uploadPrefs,prefs)
   if(batch)batchHome();else dlg.close()
  }
@@ -195,17 +195,15 @@ function uploadSettings(batch=false){
 function confirmRemoval(records,batch){
  if(!records.length)return
  const label=records.length===1?'1 student':records.length+' students'
- modal('Delete '+label+'?','<div class=batch><p>This permanently removes these records, original PDFs, results and draft plans from this browser. University records and downloaded files stay unchanged.</p>'+records.map(a=>'<div class=item><div><b>'+esc(a.name)+'</b><small>'+esc(a.id)+'</small></div></div>').join('')+'<div class=bottom><output class=danger></output><div class=row><button onclick="'+(batch?'batchHome()':'edit()')+'">Cancel</button><button class="danger end" id=confirmDelete>Delete '+label+'</button></div></div></div>')
+ modal('Delete '+label+'?','<div class=batch><p>This deletes the selected records and plans from your account and their attached PDFs from this device. University records and downloaded files stay unchanged.</p>'+records.map(a=>'<div class=item><div><b>'+esc(a.name)+'</b><small>'+esc(a.id)+'</small></div></div>').join('')+'<div class=bottom><output class=danger></output><div class=row><button onclick="'+(batch?'batchHome()':'edit()')+'">Cancel</button><button class="danger end" id=confirmDelete>Delete '+label+'</button></div></div></div>')
  dlg.scrollTop=0
  dlg.querySelector('#confirmDelete').onclick=async e=>{
   const ids=new Set(records.map(a=>a.id)),remaining=data.filter(a=>!ids.has(a.id))
   try{
    e.currentTarget.disabled=true
-   localStorage.setItem('bucRecords2',JSON.stringify(remaining))
-   try{await erasePDFs(records)}catch(error){localStorage.setItem('bucRecords2',JSON.stringify(data));throw error}
+   if(!await saveRecords(remaining))throw Error()
+   try{await erasePDFs(records)}catch(error){await saveRecords(data);throw error}
   }catch{dlg.querySelector('output').textContent='Could not save changes. No records deleted.';return}
-  const legacy=localStorage.getItem('bucDemo1')
-  if(legacy)try{localStorage.setItem('bucDemo1',JSON.stringify(JSON.parse(legacy).filter(a=>!ids.has(a.id))))}catch{}
   data=remaining
   if(!data.includes(s)){s=data[0];assigned={}}
   queue=queue.filter(r=>!ids.has(r.a?.id))
@@ -227,7 +225,7 @@ function previewDefaults(){
   const prefs={d:a.d,level:a.level}
   if(applyDefaults(prefs))skipped++
   const patch={}
-  if(prefs.ta&&prefs.ta!==a.ta)patch.ta=prefs.ta
+  if(uploadPrefs.ta&&prefs.ta!==a.ta)patch.ta=prefs.ta
   if(prefs.retake&&prefs.retake!==a.retake)patch.retake=prefs.retake
   if(prefs.home&&prefs.home!==a.home)patch.home=prefs.home
   if(Object.keys(patch).length)updates.set(a,patch)
@@ -244,9 +242,9 @@ function previewDefaults(){
  modal('Apply saved defaults','<div class=batch><p>'+targets.length+' selected · '+updates.size+' to update</p><p class=entrynote>Blank defaults leave existing values unchanged. Courses and manual group choices stay in place. Automatic groups may change.'+(skipped?' The preferred group is unavailable for '+skipped+' of the selected students.':'')+'</p>'+rows+'<div class=bottom><output role=alert class=danger></output><div class=row><button onclick="batchHome()">Back</button><button onclick="uploadSettings(true)">Edit defaults</button>'+(updates.size?'<button class="primary end" id=saveExisting>Apply changes ('+updates.size+')</button>':'')+'</div></div></div>')
  dlg.scrollTop=0
  if(!updates.size)return
- dlg.querySelector('#saveExisting').onclick=()=>{
+ dlg.querySelector('#saveExisting').onclick=async ()=>{
   const next=data.map(a=>updates.has(a)?{...a,...updates.get(a)}:a)
-  try{localStorage.setItem('bucRecords2',JSON.stringify(next))}catch{dlg.querySelector('output').textContent='Could not save changes. No records updated.';return}
+  try{if(!await saveRecords(next))throw Error()}catch{dlg.querySelector('output').textContent='Could not save changes. No records updated.';return}
   for(const [a,patch] of updates)Object.assign(a,patch)
   filterTA=filterGroup=''
   render();batchHome()

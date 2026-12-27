@@ -21,8 +21,8 @@ async function boot(local){
    return
   }
   lastSaved=JSON.stringify(account.records)
-  await Promise.all(['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','dashboard','semester'].map(filename=>new Promise((ok,fail)=>{
-   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js?v=22.0.0';document.body.append(script)
+  await Promise.all(['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','dashboard','academic','workflow','excel','adminTools','semester'].map(filename=>new Promise((ok,fail)=>{
+   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js?v=23.0.0';document.body.append(script)
   })))
   accountName.textContent=account.admin?'Admin':'Advisor'
   accountName.title=account.name
@@ -35,7 +35,7 @@ async function boot(local){
   }else if(account.publisher)publisher.mount()
   else{loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()}
   document.body.classList.remove('waiting')
-  gate.hidden=true
+  gate.hidden=true;displayAnnouncement()
   if(account.local){document.getElementById("replayTour").hidden=false;if(!account.publisher)advisorTour.start(true)}
   if(account.admin&&!account.publisher&&localStorage.getItem('bucRecords2')&&!account.rev)profilePanel()
  }catch(e){gateMsg.textContent=e.message}

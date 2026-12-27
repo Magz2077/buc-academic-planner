@@ -4,7 +4,7 @@ function asStudent(student,fn){
  const previous=s,old=assigned
  try{s=student;return fn()}finally{s=previous;assigned=old}
 }
-function pickGroups(){
+function pickGroups(){if(!editable())return;
 
  function selector(i,lec){
   let entries=new Map()
@@ -119,16 +119,16 @@ function groupPreferences(){
  }
  modal('Preferred groups for draft plans','<div class=batch><p class=entrynote>Applies to '+students.length+' students. The planner keeps their selected courses and manual choices, then uses the corresponding preference for each course. This only changes draft timetables.</p><div class=fields><label>Semester courses<select id=taHome>'+optionsFor('home')+'</select></label><label>Failed courses (retakes)<select id=batchRetake>'+optionsFor('retake')+'</select></label></div><output id=taError class=danger></output><div class=row><button onclick="batchHome()">Back</button><button class="primary end" onclick="applyPreference()">Save preference</button></div></div>')
 }
-function applyPreference(){
+function applyPreference(){if(chosen().some(a=>!editable(a)))return;
  let home=taHome.value,retake=batchRetake.value
  if(home&&home!=='keep'&&chosen().some(a=>!allowedHome(a,home))){taError.textContent='Select students in the same year and department.';return}
  if([home,retake].some(g=>g&&g!=='keep'&&!g.startsWith('Freshmen')&&chosen().some(a=>!g.includes(a.d)))){taError.textContent='Select students from the same department for this group.';return}
  for(let a of chosen()){if(home!=='keep')a.home=home;if(retake!=='keep')a.retake=retake}
  filterTA='';filterGroup='';deviationFilter='';render();batchHome()
 }
-function regenerateBatch(){
+function regenerateBatch(){if(chosen().some(a=>!editable(a)))return;
  if(chosen().some(a=>a.plan?.length)&&!confirm('Replace selected course plans? Manually fixed groups will be kept.'))return
- for(let a of chosen()){delete a.variant;a.plan=asStudent(a,best)}
+ for(let a of chosen()){delete a.variant;a.plan=asStudent(a,best);asStudent(a,optimize)}
  render();batchHome()
 }
 function exportSetup(){
@@ -142,7 +142,7 @@ async function makeDocument(list,fields,progress,canvas,template){
   for(let p=0;p*7<a.plan.length;p++){
    asStudent(a,()=>{
     assigned=solve(a.plan)
-    if(!assigned||sum(a.plan)>limit())throw Error('Review plan for '+a.id)
+    if(!assigned||sum(a.plan)>limit()||!a.plan.every(i=>!a.pass.includes(codes[i])&&(!courses[i][2]||a.pass.includes(courses[i][2]))))throw Error('Review plan for '+a.id)
     drawSheet(canvas,template,p,{...fields,advisor:fields.advisor||a.ta||account.name})
    })
    let jpeg=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not render page')),'image/jpeg',.94))
@@ -204,6 +204,7 @@ function confirmRemoval(records,batch){
    if(!await saveRecords(remaining))throw Error()
    try{await erasePDFs(records)}catch(error){await saveRecords(data);throw error}
   }catch{dlg.querySelector('output').textContent='Could not save changes. No records deleted.';return}
+  for(const id of ids)priorPlans.delete(JSON.stringify([activeID,id]))
   data=remaining
   if(!data.includes(s)){s=data[0];assigned={}}
   queue=queue.filter(r=>!ids.has(r.a?.id))
@@ -215,7 +216,7 @@ function confirmRemoval(records,batch){
  }
 }
 
-function previewDefaults(){
+function previewDefaults(){if(chosen().some(a=>!editable(a)))return;
  const targets=chosen()
  if(!targets.length)return
  if(!uploadPrefs.ta&&!uploadPrefs.home&&!uploadPrefs.retake)return uploadSettings(true)

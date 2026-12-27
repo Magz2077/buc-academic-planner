@@ -1,0 +1,131 @@
+// Degree requirements use the mapped slots, including distinct elective levels.
+const policyDefaults={threshold:2.4,low:14,normal:18,qualify:3,extra:21,warning:2.4,summerReset:true}
+const catalogDefaults=courses.map(c=>({hours:c[7],requires:c[2]}))
+let settings=account.calendar?.settings||{},policy={...policyDefaults,...settings.rules}
+function configureAcademics(){
+ ancestryCache.clear()
+ policy={...policyDefaults,...settings.rules}
+ courses.forEach((c,i)=>{
+  const rule=settings.catalog?.[c[0]]||catalogDefaults[i]
+  c[7]=rule.hours;c[2]=rule.requires
+ })
+}
+const courseAt=k=>courses[codes.indexOf(k)]
+const ancestryCache=new Map()
+configureAcademics()
+function ancestors(k){
+ if(ancestryCache.has(k))return ancestryCache.get(k)
+ const visited=[]
+ for(let p=courseAt(k)?.[2];p&&!visited.includes(p);p=courseAt(p)?.[2])visited.push(p)
+ ancestryCache.set(k,visited)
+ return visited
+}
+function unlockCount(k,a=s){
+ return maps[a.d].flat().filter(x=>!a.pass.includes(x)&&ancestors(x).includes(k)).length
+}
+function priority(i,j){
+ const rank=n=>termOf(n)||99
+ return Number(s.f.includes(codes[j]))-Number(s.f.includes(codes[i]))||unlockCount(codes[j])-unlockCount(codes[i])||rank(i)-rank(j)||i-j
+}
+function degree(a){
+ const done=new Set(a.pass),planned=new Set((a.plan||[]).map(i=>codes[i]))
+ const slots=maps[a.d].flatMap((row,t)=>row.map(key=>{
+  const [,title,hours,req]=mapRow(key,a.d)
+  let k=key
+  if(key.length===2){
+   const code=mapRow(key,a.d)[0]
+   const matches=x=>{
+    const c=courseAt(x)
+    return c&&(!c[9]||c[9]===a.d)&&(key[0]==='U'?c[10]==='Elective':c[10]==='Specialization'&&x[3]===code[3])
+   }
+   const matched=[...done,...planned].find(matches)
+   if(matched){k=matched;done.delete(k);planned.delete(k)}
+  }
+  const pass=a.pass.includes(k),taken=(a.plan||[]).includes(codes.indexOf(k))
+  const blocked=ancestors(k).filter(x=>!a.pass.includes(x))
+  const status=pass?'Passed':taken?'Planned':a.f.includes(k)?'Failed':blocked.length?'Blocked':'Remaining'
+  return {key,k,term:t+1,title:courseAt(k)?.[1]||title,hours:courseAt(k)?.[7]??hours,req:courseAt(k)?.[2]||req,status,blocked}
+ }))
+ const total=slots.reduce((n,x)=>n+x.hours,0),completed=slots.filter(x=>x.status==='Passed')
+ const earned=completed.reduce((n,x)=>n+x.hours,0)
+ return {slots,total,earned,count:completed.length,left:slots.length-completed.length}
+}
+function forecast(a,model=degree(a)){
+ const passed=new Set([...a.pass,...(a.plan||[]).map(i=>codes[i])])
+ const pending=model.slots.filter(x=>!passed.has(x.k))
+ const now=(+a.level-1)*2+currentCalendar.semester
+ const load=a.g<policy.threshold?policy.low:policy.normal
+ const future=[]
+ for(let step=1;pending.length&&step<=30;step++){
+  const year=+currentCalendar.year+Math.floor((currentCalendar.semester-1+step)/2)
+  const term=now+step,semester=(term-1)%2+1
+  const offered=Object.values(schoolTerms).filter(c=>+c.year===year&&c.semester===semester)
+  const known=offered.length===1?offered[0]:null
+  const list=pending.filter(x=>x.term<=term&&(!x.req||passed.has(x.req))&&(known&&x.key.length>2?Object.entries(known.groups).some(([g,v])=>(!/^\d/.test(g)||g.includes(a.d))&&v[x.k]?.length):x.term%2===term%2))
+  list.sort((x,y)=>Number(y.status==='Failed')-Number(x.status==='Failed')||unlockCount(y.k,a)-unlockCount(x.k,a)||x.term-y.term)
+  let hours=0,items=[]
+  for(const x of list)if(hours+x.hours<=load){items.push(x);hours+=x.hours;pending.splice(pending.indexOf(x),1)}
+  items.forEach(x=>passed.add(x.k))
+  future.push({term,year,items,hours,known:!!known})
+  if(step>=6&&future.slice(-4).every(f=>!f.items.length))break
+ }
+ return {future,pending,load,delay:Math.max(0,now+future.length-10)}
+}
+function riskTags(a){
+ const tags=[]
+ if(a.g<policy.threshold)tags.push('Low CGPA')
+ if(warningCount(a)>0)tags.push('Active warnings')
+ if(a.f.some(k=>a.attempts?.[k]>=2))tags.push('Repeated failure')
+ if(a.f.length>1)tags.push('Multiple failed courses')
+ const f=forecast(a)
+ if(f.delay||f.pending.length)tags.push('Delay risk')
+ return tags
+}
+function insightHeader(title){
+ return '<div class="row insightTabs"><button onclick="progressView()">Progress</button><button onclick="degreeMap()">Course map</button><button onclick="futureView()">Future terms</button><button onclick="shortfall()">Course options</button></div><h3>'+esc(s.name)+' · '+esc(title)+'</h3>'
+}
+function progressView(){
+ const m=degree(s),pct=Math.round(m.earned/m.total*100),tags=riskTags(s)
+ modal('Graduation progress','<div class="batch insights">'+insightHeader(s.d)+'<div class=metrics><div><b>'+pct+'%</b>Mapped credits</div><div><b>'+m.earned+' / '+m.total+'</b>Completed CH</div><div><b>'+(m.total-m.earned)+' CH</b>Remaining</div><div><b>'+m.left+' / '+m.slots.length+'</b>Remaining courses</div></div><progress max="'+m.total+'" value="'+m.earned+'"></progress><p>Transcript hours · '+s.hours+' CH. Progress counts mapped requirements only. Electives fill matching slots once. Verify transfer and elective credits with the department.</p><div class=row>'+tags.map(t=>'<span class="tag warn">'+t+'</span>').join('')+'</div>'+['Failed','Blocked','Remaining','Planned','Passed'].map(state=>{
+  const rows=m.slots.filter(x=>x.status===state)
+  return rows.length?'<details><summary>'+state+' · '+rows.length+'</summary>'+rows.map(x=>'<div class=item><div>'+esc(x.title)+'<small>'+x.k+' · Term '+x.term+(x.blocked.length?' · Requires '+x.blocked.join(', '):'')+'</small></div>'+x.hours+' CH</div>').join('')+'</details>':''
+ }).join('')+'</div>')
+ dlg.scrollTop=0
+}
+function degreeMap(key=''){
+ if(!s)return courseMap()
+ const model=degree(s),focus=model.slots.find(x=>x.key===key)
+ const needed=focus?ancestors(focus.k):[],next=focus?model.slots.filter(x=>ancestors(x.k).includes(focus.k)):[]
+ const link=k=>'<button class=smallbtn onclick="degreeMap(\''+k+'\')">'+k+'</button>'
+ const detail=focus?'<div class=chain><b>'+esc(focus.title)+' · '+focus.hours+' CH</b><div class=row>'+[...needed].reverse().map(link).join(' → ')+(needed.length?' → ':'')+'<strong>'+focus.k+'</strong></div><small>Unlocks · '+next.length+' downstream requirements</small><div class=row>'+next.map(x=>link(x.key)).join('')+'</div>'+(focus.blocked.length?'<p>Missing prerequisites · '+focus.blocked.join(', ')+'</p>':'')+'<button class=plain onclick="degreeMap()">Clear selection</button></div>':'<p>Select a course to trace prerequisites and the requirements it unlocks.</p>'
+ modal('Course dependency map','<div class="batch insights">'+insightHeader(s.d)+detail+'<div class="row legend">'+['Passed','Planned','Failed','Blocked','Remaining'].map(x=>'<span class="node '+x+'">'+x+'</span>').join('')+'</div>'+maps[s.d].map((row,t)=>'<div class=mapBand><b>T'+(t+1)+'</b>'+model.slots.filter(x=>x.term===t+1).map(x=>{
+  const hit=needed.includes(x.k)||focus===x||next.includes(x)
+  return '<button class="node '+x.status+(hit?' linked':'')+'" onclick="degreeMap(\''+x.key+'\')"><b>'+x.k+'</b>'+esc(x.title)+'<small>'+x.status+(x.blocked.length?' · '+x.blocked.join(', '):'')+'</small></button>'
+ }).join('')+'</div>').join('')+'<button onclick="courseMap()">Full curriculum</button></div>')
+ dlg.scrollTop=0
+}
+function futureView(){
+ const {future,pending,delay,load}=forecast(s)
+ modal('Future semesters','<div class="batch insights">'+insightHeader('Estimated path')+'<div class="notice">'+(pending.length?'Completion date unresolved':delay?'Delay risk · '+delay+' terms beyond term 10':'Within the ten-term map')+'</div><p>Assumes current and future courses pass, a '+load+' CH cap, Fall and Spring only, and the same CGPA band. Uses one matching saved schedule when available, otherwise curriculum season. No future time or seat guarantees. Empty terms may need an advisor review.</p>'+future.map(f=>'<details open><summary>'+season(f.term)+' '+f.year+'/'+(f.year+1)+' · '+f.hours+' CH · '+(f.known?'Saved offerings':'Estimated')+'</summary><div class=foot>'+ (f.items.map(x=>esc(x.title)+' ('+x.hours+')').join(' · ')||'No eligible mapped courses')+'</div></details>').join('')+(pending.length?'<p>Unscheduled · '+pending.map(x=>esc(x.title)).join(', ')+'</p>':'')+'</div>')
+ dlg.scrollTop=0
+}
+function shortfall(){
+ const room=limit()-sum(s.plan),rows=available().filter(i=>!s.plan.includes(i)&&!s.pass.includes(codes[i])).sort(priority)
+ const groups=new Map()
+ for(const i of rows){
+  const c=courses[i],why=c[2]&&!s.pass.includes(c[2])?'Requires '+c[2]:reason(i,s.plan)||'Fits now'
+  if(!groups.has(why))groups.set(why,[])
+  const swap=why==='No conflict-free group'||why==='Credit limit exceeded'?s.plan.filter(j=>!s.pins?.[j]&&!reason(i,s.plan.filter(x=>x!==j))):[]
+  const title='<b>'+c[0]+' · '+esc(c[1])+'</b><small>'+c[7]+' CH · '+unlockCount(c[0])+' downstream requirements'+(s.f.includes(c[0])?' · Retake':'')+'</small>'
+  groups.get(why).push('<div class=item><div>'+title+'</div>'+(!why||why==='Fits now'?'<button onclick="swapCourse('+i+',-1)">Add</button>':swap.map(j=>'<button onclick="swapCourse('+i+','+j+')">Replace '+codes[j]+'</button>').join(''))+'</div>')
+ }
+ modal('Course options','<div class="batch insights">'+insightHeader(room+' CH remaining')+'<p>Retakes come first, then courses that unlock more requirements. Swaps preserve locked groups. Verify elective eligibility and level before adding.</p>'+[...groups].sort(([a],[b])=>Number(b==='Fits now')-Number(a==='Fits now')).map(([why,items])=>'<details '+(['Fits now','No conflict-free group'].includes(why)?'open':'')+'><summary>'+esc(why)+' · '+items.length+'</summary>'+items.join('')+'</details>').join('')+'</div>')
+ dlg.scrollTop=0
+}
+function swapCourse(i,j){
+ if(!editable())return
+ const p=s.plan.filter(x=>x!==j)
+ if(reason(i,p)||s.pins?.[j])return
+ if(j>=0&&!confirm('Replace '+codes[j]+' with '+codes[i]+'?'))return
+ delete s.variant;s.plan=[...p,i];dlg.close();render()
+}

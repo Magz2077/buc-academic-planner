@@ -1,0 +1,68 @@
+:root{--surface:white;--line:#dce5eb;--text:#182f42;--faint:#52687c;--soft:#ecf5f6;--accent:#00776e}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);background:#f1f5f8}
+#appearance{display:flex;gap:6px;justify-content:center;padding:8px;align-items:center}
+#appearance button{font-size:13px;padding:8px 11px}
+body.waiting #appearance,.publicSchedule #appearance{position:absolute;inset-block-start:5px;inset-inline-end:8px}
+.workflow{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:14px 18px;margin-block:0 12px;border-inline-start:4px solid #00998a}
+.workflow button,.insightTabs button{font-size:13px;padding:8px 11px}
+.workflow .row,.insights .row,.heading .row,#planningPrefs .row{flex-wrap:wrap;gap:7px}
+.progressLink{color:var(--accent);border-color:transparent;background:var(--soft);flex-wrap:wrap}
+progress{accent-color:#00897a;width:82px;height:9px}
+.insights progress{width:100%;height:13px}
+#dlg:has(.insights){width:min(96vw,1200px)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.metrics div,.chain,#announcement{background:var(--soft);padding:16px;border-radius:12px}
+#announcement{margin-top:16px;border-inline-start:4px solid var(--accent);white-space:pre-wrap;overflow-wrap:anywhere}
+.metrics b{display:block;color:var(--accent);font-size:23px}
+.mapBand{display:grid;grid-template-columns:30px repeat(auto-fit,minmax(115px,1fr));gap:6px;margin-block:9px;align-items:stretch}
+.mapBand>b{align-self:center;font-size:13px}
+.node{display:block;text-align:start;padding:9px;border-radius:9px;font-size:12px;font-weight:500;line-height:1.35;color:#34465b;background:#eef2f6;border:1px solid transparent;overflow-wrap:anywhere}
+.node b,.node small{display:block;font-weight:bold;color:inherit}
+.node.Passed{background:#d9f6ec;color:#066049}.node.Planned{background:#dfeeff;color:#154f94}.node.Failed{background:#fee4e9;color:#992039}.node.Blocked,.tag.warn{background:#ffefd2;color:#854800}.node.linked{outline:2px solid #098d83}
+.node:hover{filter:brightness(.93);outline:2px solid #098d83}
+.insights summary,#rulesForm summary{padding:14px 6px;font-weight:bold;cursor:pointer}
+.chain .row,.legend{margin-block:10px}
+#planningPrefs input[type=checkbox],#rulesForm input[type=checkbox]{width:auto;margin-inline-end:8px;accent-color:var(--accent)}
+#planningPrefs label{display:flex;align-items:center;padding:8px;gap:6px}
+#rulesForm textarea{width:100%;color:inherit;background:var(--surface);font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px}
+#rulesForm .ruleLine{display:grid;grid-template-columns:1fr 70px 130px;gap:6px;align-items:center;font-size:13px}
+:is(.week,.studentGrid,.studentWeek,.studentAgenda,.sheet,.semesterGrid,svg,progress){direction:ltr}
+html[dir=rtl] .end{margin-left:0;margin-right:auto}
+@media screen and (min-width:1200px){
+ body:not(.waiting,.publicSchedule){padding-inline-start:202px}
+ body:not(.waiting,.publicSchedule) header{position:fixed;inset-inline-start:0;top:0;width:202px;height:100dvh;border-inline-end:1px solid var(--line);overflow:auto}
+ header .bar{flex-direction:column;align-items:stretch;gap:14px;padding:22px 12px;height:100%;width:100%}
+ header .bar nav{flex-direction:column;height:auto;gap:5px;margin:6px 0}
+ .bar .brand{font-size:18px}
+ .bar nav button{justify-content:flex-start;border-radius:9px;border:0;padding:13px 15px}
+ .bar nav button.active{background:#00786e;color:#fff}
+ header .bar .term{margin:auto 0 0;white-space:normal;flex-wrap:wrap}
+ #accountName{width:100%;border-radius:9px}
+ main{width:96%}.heading,.profile{flex-wrap:wrap}
+ .bar #appearance{padding:0}
+}
+@media screen and (max-width:1199px){
+ header .bar{height:auto;flex-wrap:wrap;padding-block:10px;gap:10px}
+ header .bar nav{order:6;width:100%;margin:0;overflow:auto;gap:7px}
+ header .bar nav button{white-space:nowrap}
+ .layout{grid-template-columns:1fr}
+}
+@media(max-width:720px){.mapBand{grid-template-columns:repeat(2,1fr)}.mapBand>b{grid-column:1/-1}.workflow{padding:10px}.workflow .row button{flex:auto}.bar .brand{font-size:16px}.heading button{font-size:13px;padding:9px}#gate{margin-inline:10px}.workflow progress{width:54px}.insights .item{flex-wrap:wrap}}
+@media screen{
+ html.night{color-scheme:dark;--text:#e2edf7;--surface:#182737;--line:#36495a;--faint:#b5c8da;--soft:#21394a;--accent:#64dece}
+ .night body{background:#0e1925}
+ .night :is(header,article,dialog,#gate,button:not(.primary,.node,.active),input,select,.cell,.day,.course,.panel,summary,.foot,.dashLine,.dashHead,.bar,.stat,.fields,.bottom,.preview,.batch,.planTools,.studentOptions,.course:hover,.studentGrid,.creditPicker,.profile,.studentAgenda,.scroll,.week,.guideIntro,.item,.dashCards button){background:var(--surface)!important;color:var(--text)!important;border-color:var(--line)!important}
+ .night :is(small,.muted,label,p,.plain,h1,h2,h3,summary,.heading,.term,footer,.entrynote,.course .end,.profile b,.dashLine b,.brand){color:var(--faint)!important}
+ .night :is(.notice,.reasonBox,.tag,.avatar,.chain,.metrics div,.ownerHero,.creditPicker button[aria-pressed=true],button:hover:not(.node)){background:var(--soft)!important;color:var(--text)!important}
+ .night :is(.danger,.hasWarning){color:#ffac9d!important}
+ .night :is(a,.stat b,.metrics b){color:var(--accent)!important}
+ .night :is(.node,.studentMeeting,.event,.studentAgenda>div) small{color:inherit!important}
+ .night .primary{background:#00786e;color:white}
+}
+@media print{.workflow,#appearance,#announcement{display:none!important}}
+@media screen and (min-width:1200px){
+ header .bar{flex-wrap:nowrap}
+ header .bar nav{order:0;flex:0 0 auto;flex-wrap:nowrap;width:100%;overflow:visible}
+ header .bar nav button{min-height:38px}
+}
+.night body>div:first-child:not(#appearance){color:#153843}

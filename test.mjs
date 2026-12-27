@@ -32,11 +32,11 @@ console.log('Access, concurrency, student separation and shared schedules passed
 
 import vm from 'node:vm'
 const browser=vm.createContext({
- assert,logo:{},term:{},printBtn:{},gen:{},app:{},localStorage:{getItem(){},setItem(){}},
+ assert,structuredClone,confirm:()=>true,alert:()=>{},logo:{},term:{},printBtn:{},gen:{},app:{},localStorage:{getItem(){},setItem(){}},
  dlg:{showModal(){},close(){},querySelectorAll(){return []}},window:{addEventListener(){}},
  Image:class{},PDFLib:{},account:{records:[{name:'Sample',id:'A',level:2,g:3,d:'EEC',home:'1 EEC B1',f:[]}],name:'Advisor',user:'user1'},saveRecords:()=>true
 })
-vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','dashboard'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
+vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','dashboard','academic','workflow','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
 loadTermPlans()
 const pinned=s.plan.find(i=>partKey(assigned[i],true)),key17=partKey(assigned[pinned],true)
 s.pins={[pinned]:[key17,'']}
@@ -136,3 +136,58 @@ render()
 assert.equal(semesterView.studentPlan(),null)
 `,browser)
 console.log('Student timetable matches assigned lecture, section and lab groups')
+vm.runInContext(`
+for(const [g,request,max] of [[2.39,2,14],[2.4,2,18],[3,0,18],[3,2,21]])assert.equal(asStudent({...s,g,request},limit),max)
+const warnings23={history:[{year:2026,term:0,g:2.1},{year:2026,term:1,g:2.3},{year:2026,term:2,g:1.9}]}
+assert.equal(warningCount(warnings23),2)
+warnings23.history[2].g=2.4
+assert.equal(warningCount(warnings23),0)
+for(const d of ['EEC','CES']){
+ const a={...s,d,pass:[],f:['BAS022'],level:1}
+ const m=degree(a)
+ assert.equal(m.total,165)
+ assert.equal(m.earned,0)
+ assert(m.slots.find(x=>x.k==='ELC141').blocked.includes('BAS022'))
+ assert.equal(m.slots.find(x=>x.k==='BAS022').status,'Failed')
+ assert.equal(degree({...a,pass:['HUMx13']}).earned,2)
+ const path=forecast(a)
+ const met=new Set()
+ for(const term of path.future){
+  assert(term.hours<=path.load)
+  for(const item of term.items)assert(!item.req||met.has(item.req))
+  for(const item of term.items)met.add(item.k)
+ }
+ assert(met.has('ELC141'))
+}
+s.pins={};s.plan=best();render()
+const prev=s.plan.slice()
+changeStage('Reviewed');changeStage('Finalized')
+assert.equal(stageOf(s),'Finalized')
+toggle(prev[0]);assert.deepEqual(s.plan,prev)
+changeStage('');toggle(prev[0])
+assert(!s.plan.includes(prev[0]))
+restorePlan(0);assert.deepEqual(s.plan,prev)
+const fixed=prev[0],lock23=[partKey(assigned[fixed],true),partKey(assigned[fixed],false)]
+s.preferences={days:[0],early:true,mode:'days'}
+s.pins={[fixed]:lock23}
+s.plan=best();optimize();render()
+assert.equal(partKey(assigned[fixed],true),lock23[0])
+assert.equal(partKey(assigned[fixed],false),lock23[1])
+assert.equal(audit(currentCalendar).errors.length,0)
+assert.equal(impact(s,currentCalendar).length,0)
+const [page23,code23,time23]=s.meetings[0],copy23=structuredClone(currentCalendar)
+copy23.groups[page23][code23]=copy23.groups[page23][code23].filter(t=>t!==time23)
+assert(impact(s,copy23).includes(code23))
+assert.equal(audit(copy23).removed.length,1)
+changeStage('Finalized')
+const old23=snapshot(s)
+activeID='second';currentCalendar=copy23;timetable=currentCalendar.groups;refreshChoices();loadTermPlans()
+assert(s.affected.includes(code23))
+activeID=fallID;currentCalendar=baseCalendar;timetable=baseCalendar.groups;refreshChoices();loadTermPlans()
+assert.equal(stageOf(s),'Finalized');assert.equal(snapshot(s),old23)
+settings={revision:'test',rules:{normal:17},catalog:{ELC141:{hours:4,requires:'BAS021'}}}
+configureAcademics();loadTermPlans()
+assert.equal(stageOf(s),'Draft');assert(s.affected.length)
+assert.equal(courseAt('ELC141')[7],4);assert(!ancestors('ELC141').includes('BAS022'))
+`,browser)
+console.log('Degree maps, credit thresholds, summer resets, locks, history, schedule changes and shared academic settings passed')

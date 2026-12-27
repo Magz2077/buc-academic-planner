@@ -116,7 +116,7 @@ const publisher=(()=>{
   const current=schoolTerms[active]||baseCalendar
   const versions=[[fallID,baseCalendar],...Object.entries(schoolTerms)]
   const area=document.getElementById('adminContent')
-  area.innerHTML='<div class="row heading between"><div><small class=ownerCheck>GitHub · Magz2077 · Checking schedule access…</small><h1>Admin dashboard</h1></div><div class=row><button onclick="showGuide(false)">Plan students</button><button class=primary onclick="manager()">Manage schedules</button></div></div><article class="ownerHero"><div><small>Active semester schedule</small><h2>'+termName(current)+' · '+esc(current.name||'Original BUC timetable')+'</h2><p>'+Object.keys(current.groups).length+' groups · '+timeRows(current.groups).length+' meetings</p></div><div class=row><button onclick="editSchedule(true)">Edit a copy</button><button onclick="editSchedule(false)">New schedule</button><button onclick="directory()">Full screen</button></div></article><section id=sharedView></section><h2>Schedule versions</h2><article class="batch profile"><p>Use Manage schedules to import JSON or timetable PDFs. Saving adds a public version. Choose Make active to switch the schedule for all advisors.</p><div id=adminVersions></div><p role=status id=publishStatus></p><a href="https://github.com/'+repo+'/actions" target="_blank" rel="noopener">View GitHub Pages deployment</a></article>'
+  area.innerHTML='<div class="row heading between"><div><small class=ownerCheck>GitHub · Magz2077 · Checking schedule access…</small><h1>Admin dashboard</h1></div><div class=row><button onclick="showGuide(false)">Plan students</button><button class=primary onclick="manager()">Manage schedules</button><button onclick="adminRules()">Rules & announcements</button></div></div><article class="ownerHero"><div><small>Active semester schedule</small><h2>'+termName(current)+' · '+esc(current.name||'Original BUC timetable')+'</h2><p>'+Object.keys(current.groups).length+' groups · '+timeRows(current.groups).length+' meetings</p></div><div class=row><button onclick="editSchedule(true)">Edit a copy</button><button onclick="editSchedule(false)">New schedule</button><button onclick="directory()">Full screen</button></div></article><section id=sharedView></section><h2>Schedule versions</h2><article class="batch profile"><p>Use Manage schedules to import JSON or timetable PDFs. Saving adds a public version. Choose Make active to switch the schedule for all advisors.</p><div id=adminVersions></div><p role=status id=publishStatus></p><a href="https://github.com/'+repo+'/actions" target="_blank" rel="noopener">View GitHub Pages deployment</a></article>'
   semesterView.viewer(area.querySelector('#sharedView'),current,s?.home)
   const check=area.querySelector('.ownerCheck')
   permissionCheck.then(verified=>{
@@ -137,6 +137,7 @@ const publisher=(()=>{
    preview.textContent='Preview'
    preview.onclick=()=>semesterView.open(c,'',id===active?'Active':'Inactive')
    row.insertBefore(preview,row.lastElementChild)
+   if(id!==active){const cmp=document.createElement('button');cmp.textContent='Compare';cmp.onclick=()=>compareSchedules(c);row.prepend(cmp)}
    area.querySelector('#adminVersions').append(row)
   })
   if(commit)area.querySelector('#publishStatus').textContent='Saved to GitHub · '+commit.slice(0,7)+'. Advisors can reload once GitHub Pages finishes deploying.'
@@ -150,10 +151,10 @@ const publisher=(()=>{
   renderAdmin()
   showGuide(false,false,true)
  }
- async function save(terms,id){
+ async function save(terms,id,config=settings){
   if(!sha||await permissionCheck===false)throw Error('Review the GitHub App access to buc-academic-planner and sign in again before publishing.')
   if(busy)throw Error('A schedule is already being saved.')
-  const bytes=new TextEncoder().encode(JSON.stringify({terms,active:id}))
+  const bytes=new TextEncoder().encode(JSON.stringify({terms,active:id,settings:config}))
   if(bytes.length>1000000)throw Error('Shared schedules exceed the 1 MB file limit.')
   busy=true
   try{
@@ -164,7 +165,9 @@ const publisher=(()=>{
    active=activeID=id
    currentCalendar=schoolTerms[id]||baseCalendar
    timetable=currentCalendar.groups
-   if(switched){refreshChoices();loadTermPlans()}
+   if(settings!==config){settings=config;configureAcademics();displayAnnouncement()}
+   if(switched)refreshChoices()
+   loadTermPlans()
    renderAdmin();showGuide(false,false,true)
   }finally{busy=false}
  }

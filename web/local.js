@@ -108,7 +108,7 @@ async function sharedCalendar(){
 }
 function publishFile(id){
  const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([JSON.stringify({terms:schoolTerms,active:id})],{type:'application/json'}))
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({terms:schoolTerms,active:id,settings})],{type:'application/json'}))
  link.download='shared.json'
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
@@ -131,7 +131,7 @@ async function ownerProfile(id,material,displayName){
  return {user:vaultID,name,local:true,records:profile.records,rev:row.rev}
 }
 function ownerPanel(){
- modal('Admin · Magz2077','<p>Student plans and PDFs stay encrypted in this browser. Sign back in with GitHub on this device to unlock them. Only schedules are published.</p><div class=row><button class=primary onclick="ownerTransfer(false)">Download encrypted backup</button><button onclick="ownerTransfer(true)">Import backup</button><button onclick="leavePlanner()">Lock planner</button></div>')
+ modal('Admin · Magz2077','<p>Student plans and PDFs stay encrypted in this browser. Sign back in with GitHub on this device to unlock them. Only shared schedules, academic settings and announcements are published.</p><div class=row><button class=primary onclick="ownerTransfer(false)">Download encrypted backup</button><button onclick="ownerTransfer(true)">Import backup</button><button onclick="leavePlanner()">Lock planner</button></div>')
 }
 function ownerTransfer(importing){
  modal(importing?'Import student plans':'Back up student plans','<form><p>'+(importing?'New student IDs will be added to your admin profile. Existing IDs are skipped. Reattach original PDFs separately.':'Choose a unique backup password. Keep this password and your original PDFs separately. You will need the password to restore these plans.')+'</p>'+(importing?'<label>Planner backup<input type=file name=backup accept=".buc" required></label>':'')+'<label>Backup password<input type=password name=passphrase required minlength=12 autocomplete=off placeholder="At least 12 characters"></label>'+(importing?'':'<label>Confirm password<input type=password name=repeat required autocomplete=off></label>')+'<output class=danger role=alert></output><div class=row><button type=button onclick="ownerPanel()">Cancel</button><button type=submit class=primary>'+(importing?'Import students':'Download backup')+'</button></div></form>')

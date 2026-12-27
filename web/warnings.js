@@ -22,7 +22,7 @@ function warningCount(a){
  if(!a.history?.length)return ''
  let n=0
  for(const h of [...a.history].sort((a,b)=>a.year-b.year||a.term-b.term)){
-  if(h.g>=2.4)n=0
+  if(h.g>=policy.warning&&(h.term!==2||policy.summerReset))n=0
   else if(h.term!==2)n++
  }
  return n
@@ -33,12 +33,12 @@ function historyRow(h){
 }
 function warningEditor(){
  const student=s
- modal('Academic warnings','<div class=batch><b>'+esc(student.name)+' · '+esc(student.id)+'</b><p>Enter the cumulative GPA at the end of each semester, starting with the earliest. Each Fall or Spring below 2.40 adds one warning. A low Summer CGPA leaves the count unchanged. A CGPA of 2.40 or higher in any semester clears all warnings.</p><p class=entrynote>Check all terms before printing. These entries only affect warnings. Use Edit record to change the CGPA for course planning.</p><form id=warnForm><div id=periodRows>'+(student.history||[]).map(historyRow).join('')+'</div><div class=row><button type=button id=moreTerm>Add semester</button>'+(student.pdfKey?'<button type=button id=readHistory>Read saved PDF</button>':'')+'</div><output role=status id=warnMsg></output><button class=primary>Save warning history</button></form></div>')
+ modal('Academic warnings','<div class=batch><b>'+esc(student.name)+' · '+esc(student.id)+'</b><p>Enter the cumulative GPA at the end of each semester, starting with the earliest. Each Fall or Spring below '+policy.warning.toFixed(2)+' adds one warning. A low Summer CGPA leaves the count unchanged. A CGPA of '+policy.warning.toFixed(2)+' or higher '+(policy.summerReset?'in any semester':'in Fall or Spring')+' clears all warnings.</p><p class=entrynote>Check all terms before printing. These entries only affect warnings. Use Edit record to change the CGPA for course planning.</p><form id=warnForm><div id=periodRows>'+(student.history||[]).map(historyRow).join('')+'</div><div class=row><button type=button id=moreTerm>Add semester</button>'+(student.pdfKey?'<button type=button id=readHistory>Read saved PDF</button>':'')+'</div><output role=status id=warnMsg></output><button class=primary>Save warning history</button></form></div>')
  const form=dlg.querySelector('form'),rows=dlg.querySelector('#periodRows'),msg=dlg.querySelector('output')
  const recap=()=>{
  const values=Array.from(rows.children,row=>({year:+row.querySelector('[name=yr]').value,term:+row.querySelector('select').value,g:row.querySelector('[name=avg]').value})).sort((a,b)=>a.year-b.year||a.term-b.term)
  if(!values.length||values.some(h=>h.g==='')){msg.textContent='Complete the semester history to calculate warnings.';return}
- msg.innerHTML=values.map((h,i)=>'<small>'+seasons[h.term]+' '+h.year+'/'+(h.year+1)+' · '+Number(h.g).toFixed(2)+' · '+(h.g>=2.4?'Reset':h.term===2?'No change':'+1')+' → '+warningLabel({history:values.slice(0,i+1)})+'</small>').join('')+(Number(values.at(-1).g)!==student.g?'<p class=danger>Latest history differs from the planning CGPA. Verify both values.</p>':'')
+ msg.innerHTML=values.map((h,i)=>'<small>'+seasons[h.term]+' '+h.year+'/'+(h.year+1)+' · '+Number(h.g).toFixed(2)+' · '+(h.g>=policy.warning&&(h.term!==2||policy.summerReset)?'Reset':h.term===2?'No change':'+1')+' → '+warningLabel({history:values.slice(0,i+1)})+'</small>').join('')+(Number(values.at(-1).g)!==student.g?'<p class=danger>Latest history differs from the planning CGPA. Verify both values.</p>':'')
  }
  form.oninput=recap;recap()
  dlg.querySelector('#moreTerm').onclick=()=>{rows.insertAdjacentHTML('beforeend',historyRow({year:currentCalendar.year,term:currentCalendar.semester-1,g:''}));recap()}

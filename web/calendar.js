@@ -156,26 +156,32 @@ async function saveSchedule(){
   times.push(''+r.day+r.start+r.len+r.type)
  }
  const id=crypto.randomUUID(),c={year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'Schedule '+(Object.keys(schoolTerms).length+1),groups}
+ if(!auditConfirm(c))return
  if(!confirm((account.publisher?'Publish this version to the public repository? It will stay inactive until you activate it. ':'')+'Save '+termName(c)+' with '+Object.keys(groups).length+' groups and '+draftRows.length+' meetings? '+(calendarWarnings.length?'Some files failed to import. ':'')+'Review the timetable before using it.'))return
  try{if(account.publisher||!account.local)await publishSchedules({...schoolTerms,[id]:c},activeID)}catch(e){return calError.textContent=e.message}
  schoolTerms[id]=c;calendarFiles=[];draftRows=[];if(account.publisher)dlg.close();else manager(true)
 }
 async function switchTerm(id){
  if(!account.admin)return
+ if(!auditConfirm(schoolTerms[id]||baseCalendar))return
  if(!confirm('Change the active schedule for every advisor? Current plans are saved separately. New schedules start with automatic plans using existing student histories. Review levels, grades and groups before printing.'))return
  try{await writeQueue;if(saveError)return alert('Check unsaved changes before switching.');await publishSchedules(schoolTerms,id);if(account.publisher)dlg.close();else location.reload()}catch(e){const out=dlg.open?dlg.querySelector('output'):document.getElementById('publishStatus');if(out)out.textContent=e.message;else alert(e.message)}
 }
 function loadTermPlans(){
+ priorPlans.clear()
  for(const a of data){
   const previous=a.scheduleID||fallID
-  if(previous===activeID)continue
+  if(previous===activeID){checkRules(a);continue}
   const saved=a.termPlans??={}
-  saved[previous]={variant:a.variant,plan:a.plan,pins:a.pins,home:a.home,retake:a.retake,request:a.request}
+  saved[previous]={...JSON.parse(snapshot(a)),stage:a.stage,versions:a.versions,meetings:a.meetings,ruleVersion:a.ruleVersion}
+  const changed=impact(a,currentCalendar)
   const prior=saved[activeID]
-  Object.assign(a,{variant:null,plan:undefined,pins:{},request:0,home:allowedHome(a,a.home)?a.home:'',retake:homePages.includes(a.retake)?a.retake:''},prior||{})
+  Object.assign(a,{stage:"",preferences:null,versions:[],meetings:null,ruleVersion:"",affected:changed,variant:null,plan:undefined,pins:{},request:0,home:allowedHome(a,a.home)?a.home:'',retake:homePages.includes(a.retake)?a.retake:''},prior||{})
   delete saved[activeID]
   a.scheduleID=activeID
   if(!a.plan)a.plan=asStudent(a,best)
+  if(!prior)a.ruleVersion=settings.revision
+  checkRules(a)
  }
  render()
 }

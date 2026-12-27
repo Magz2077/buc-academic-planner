@@ -24,6 +24,14 @@ Student records and uploaded PDFs are encrypted in your browser. They do not syn
 - Lock your profile and close other planner tabs when finished. Avoid private browsing for records you need to keep.
 - Never put student information, backups, passwords or credentials in this public repository, issues or screenshots. Use fictional examples when reporting problems.
 
+## Version 23
+
+- **Graduation progress** counts mapped courses and credits. Use **Course map** to trace prerequisites and **Future terms** to explore an estimated path. Confirm future offerings, seats and exceptions with the department.
+- **Preferences & locks** keeps chosen meetings fixed during regeneration. **Course options** explains unused credits and offers possible swaps.
+- **Mark reviewed** and **Finalize** track advisor review. Reopen to edit a finalized plan. **Plan history** retains up to 15 changes per schedule.
+- **Dashboard → Excel summary** downloads a private workbook containing student, course and meeting details. Store it securely.
+- **Admin → Compare** checks differences against the active timetable. Advisor profiles flag affected plans locally when opened after a change. **Rules & announcements** publishes public information for all advisors. Never include student information.
+
 ## Administrator planning
 
 After signing in with GitHub, choose **Plan students** or **Course planner**. Select **Admin** to return to schedules. The admin student list stays encrypted on the current browser and unlocks after owner verification. Use **Admin · Magz2077** for backups or to import an existing advisor backup. Existing student IDs are skipped. Keep original statements separately.

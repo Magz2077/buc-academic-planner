@@ -61,7 +61,7 @@ const publisher=(()=>{
     const flow=JSON.parse(sessionStorage.getItem('plannerGitHub')||'null')
     sessionStorage.removeItem('plannerGitHub')
     if(!flow||flow.state!==params.get('state')||Date.now()-flow.started>3600000)throw Error('Sign-in expired. Restart in the same browser tab.')
-    const result=await exchange({action:flow.action,code:params.get('code'),verifier:flow.verifier})
+    const result=await exchange({action:flow.action,code:params.get('code'),verifier:flow.verifier,planning:true})
     if(flow.action==='register'){slug=result.slug;return install(panel)}
     token=result.token
     const user=await github('/user')
@@ -72,7 +72,8 @@ const publisher=(()=>{
     if(!contents.content)throw Error('Schedule file could not be loaded.')
     const calendar=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(contents.content),c=>c.charCodeAt(0))))
     sha=contents.sha;active=calendar.active
-    return boot({name:'Magz2077',user:'github-'+owner,admin:true,publisher:true,records:[],calendar,rev:1})
+    const profile=await ownerProfile(owner,result.planningKey,user.name||user.login)
+    return boot({...profile,admin:true,publisher:true,calendar})
    }
    const config=await exchange({action:'config'})
    if(config.setup){
@@ -93,8 +94,8 @@ const publisher=(()=>{
  function renderAdmin(){
   const current=schoolTerms[active]||baseCalendar
   const versions=[[fallID,baseCalendar],...Object.entries(schoolTerms)]
-  const area=document.getElementById('plannerContent')
-  area.innerHTML='<div class="row heading between"><div><small>GitHub · Magz2077</small><h1>Admin dashboard</h1></div><button class=primary onclick="manager()">Manage schedules</button></div><article class="profile"><small>Active schedule on main</small><h2>'+termName(current)+' · '+esc(current.name||'Original BUC timetable')+'</h2><p>'+Object.keys(current.groups).length+' groups · '+timeRows(current.groups).length+' meetings</p><div class=row><button onclick="editSchedule(true)">Edit a copy</button><button onclick="editSchedule(false)">New schedule</button><button onclick="directory()">Browse groups</button></div></article><h2>Semester schedules</h2><article class="batch profile"><p>Use Manage schedules to import JSON or timetable PDFs. Saving adds a public version. Choose Make active to switch the schedule for all advisors.</p><div id=adminVersions></div><p role=status id=publishStatus></p><a href="https://github.com/'+repo+'/actions" target="_blank" rel="noopener">View GitHub Pages deployment</a></article>'
+  const area=document.getElementById('adminContent')
+  area.innerHTML='<div class="row heading between"><div><small>GitHub · Magz2077</small><h1>Admin dashboard</h1></div><div class=row><button onclick="showGuide(false)">Plan students</button><button class=primary onclick="manager()">Manage schedules</button></div></div><article class="profile"><small>Active schedule on main</small><h2>'+termName(current)+' · '+esc(current.name||'Original BUC timetable')+'</h2><p>'+Object.keys(current.groups).length+' groups · '+timeRows(current.groups).length+' meetings</p><div class=row><button onclick="editSchedule(true)">Edit a copy</button><button onclick="editSchedule(false)">New schedule</button><button onclick="directory()">Browse groups</button></div></article><h2>Semester schedules</h2><article class="batch profile"><p>Use Manage schedules to import JSON or timetable PDFs. Saving adds a public version. Choose Make active to switch the schedule for all advisors.</p><div id=adminVersions></div><p role=status id=publishStatus></p><a href="https://github.com/'+repo+'/actions" target="_blank" rel="noopener">View GitHub Pages deployment</a></article>'
   versions.reverse().forEach(([id,c])=>{
    const row=document.createElement('div')
    row.className='item'
@@ -106,11 +107,12 @@ const publisher=(()=>{
   term.textContent=termName(current)
  }
  function mount(){
-  document.body.classList.add('ownerMode')
-  document.querySelector('header nav').hidden=true
+  document.getElementById('ownerTab').hidden=false
+  loadTermPlans()
   accountName.textContent='Admin · Magz2077'
-  accountName.onclick=()=>modal('Administrator','<p>Connected to GitHub as Magz2077. This dashboard only manages public schedules. Student data stays in each advisor’s browser.</p><a href="./">Return to advisor profiles</a>')
+  accountName.onclick=ownerPanel
   renderAdmin()
+  showGuide(false,false,true)
  }
  async function save(terms,id){
   if(busy)throw Error('A schedule is already being saved.')
@@ -121,10 +123,12 @@ const publisher=(()=>{
    const result=await github(file,{sha,branch:'main',message:active===id?'Add a semester schedule':'Activate semester schedule',content:bytes64(bytes)})
    sha=result.content.sha;commit=result.commit.sha
    Object.assign(schoolTerms,terms)
+   const switched=activeID!==id
    active=activeID=id
    currentCalendar=schoolTerms[id]||baseCalendar
    timetable=currentCalendar.groups
-   renderAdmin()
+   if(switched){refreshChoices();loadTermPlans()}
+   renderAdmin();showGuide(false,false,true)
   }finally{busy=false}
  }
  return {open,mount,save}

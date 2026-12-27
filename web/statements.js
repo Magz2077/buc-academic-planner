@@ -8,7 +8,7 @@ function semesterSelect(a){
 }
 function pdfTransaction(mode,action){
  return new Promise((ok,fail)=>{
-  const req=indexedDB.open(account.admin?'bucPlannerPDF':'bucPlannerPDF:'+account.user,1)
+  const req=indexedDB.open(account.admin&&!account.publisher?'bucPlannerPDF':'bucPlannerPDF:'+account.user,1)
   req.onupgradeneeded=()=>req.result.createObjectStore('files')
   req.onerror=()=>fail(req.error)
   req.onsuccess=()=>{

@@ -22,6 +22,10 @@ Student records and uploaded PDFs are encrypted in your browser. They do not syn
 - Lock your profile and close other planner tabs when finished. Avoid private browsing for records you need to keep.
 - Never put student information, backups, passwords or credentials in this public repository, issues or screenshots. Use fictional examples when reporting problems.
 
+## Administrator planning
+
+After signing in with GitHub, choose **Plan students** or **Course planner**. Select **Admin** to return to schedules. The admin student list stays encrypted on the current browser and unlocks after owner verification. Use **Admin · Magz2077** for backups or to import an existing advisor backup. Existing student IDs are skipped. Keep original statements separately.
+
 ## Shared schedules
 
 Only the administrator can publish schedules. Schedule names and contents are public. Check that they contain no student information before publishing. Refresh the planner after an update to load the latest schedule.

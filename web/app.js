@@ -82,7 +82,7 @@ function courseHistory(d,a){
  return [...maps[d].map((row,j)=>[j+1,row.filter(k=>k.length>2)]),[0,codes.filter((k,i)=>!termFor(i,d)&&(!courses[i][9]||courses[i][9]===d||a.pass.includes(k)||a.f.includes(k)))]].map(([t,keys])=>'<details '+(t===1?'open':'')+'><summary>'+(t?'Term '+t+' · '+season(t):'Electives and other results')+'</summary>'+keys.map(k=>{let n=courses[codes.indexOf(k)][1];return '<div class=result><div>'+n+'<small>'+k+(a.grades?.[k]?' · '+esc(a.grades[k]):'')+'</small></div><select aria-label="'+k+'" name="'+k+'"><option>Unrecorded</option><option '+(a.pass.includes(k)?'selected':'')+'>Passed</option><option '+(a.f.includes(k)?'selected':'')+'>Failed</option></select></div>'}).join('')+'</details>').join('')
 }
 const first=c=>[1,2].includes(c[8]),codes=courses.map(c=>c[0])
-const homePages=Object.keys(timetable).filter(k=>/^Freshmen |^\d /.test(k))
+const homePages=[]
 let data=account.records
 for(let a of data){a.level??=2;a.pass??=courses.filter(c=>first(c)&&!a.f.includes(c[0])).map(c=>c[0]);a.hours??=a.pass.reduce((v,k)=>v+courses[codes.indexOf(k)][7],0)}
 let s=data[0],selected=()=>s.plan,limit=()=>s.g<2.4?14:s.g>=3&&s.request===2?21:18
@@ -95,6 +95,8 @@ function mask(times){
  for(let t of times){let {day,start,len}=decode(t),bits=((1n<<BigInt(len))-1n)<<BigInt(day*8+start);if(bits&m)throw Error('Overlapping bundle '+times);m|=bits}return m
 }
 const choices={EEC:[],CES:[]}
+function refreshChoices(){
+ homePages.splice(0,homePages.length,...Object.keys(timetable).filter(k=>/^Freshmen |^\d /.test(k)))
 for(let dep in choices)for(let [i,c] of courses.entries()){
  let opts=choices[dep][i]=[]
  if(c[9]&&c[9]!==dep)continue
@@ -119,6 +121,8 @@ for(let dep in choices)for(let list of choices[dep]){
   list.push({split:true,label:lec.label+' / '+practical.label,page:lec.page+' + '+practical.page,lec,practical,times:[...l,...p],mask:m|n})
  }
 }
+}
+refreshChoices()
 let assigned={}
 const partKey=(o,lecture)=>{const t=o.times.find(t=>t.endsWith('L')===lecture);return t?origin(o,t).page+'|'+o.times.filter(t=>t.endsWith('L')===lecture).join(','):''}
 const opts=i=>{

@@ -6,14 +6,14 @@ async function deriveVault(password,salt){
  const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey'])
  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
 }
-async function sealBytes(bytes,label){
+async function sealBytes(bytes,label,key=vaultKey){
  const iv=randomBytes(12)
- const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(label)},vaultKey,bytes)
+ const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(label)},key,bytes)
  return new Blob([iv,body])
 }
-async function openBytes(blob,label){
+async function openBytes(blob,label,key=vaultKey){
  const iv=await blob.slice(0,12).arrayBuffer()
- return crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:encoder.encode(label)},vaultKey,await blob.slice(12).arrayBuffer())
+ return crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:encoder.encode(label)},key,await blob.slice(12).arrayBuffer())
 }
 async function profileDB(){
  if(vaultDB)return vaultDB
@@ -89,8 +89,11 @@ async function backupLocal(){
  await writeQueue
  if(saveError)return alert('Resolve the save error before creating a backup.')
  const row=await profileRow(vaultID)
+ downloadBackup(row.salt,row.body)
+}
+function downloadBackup(salt,body){
  const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob(['BUC1',row.salt,row.body]))
+ link.href=URL.createObjectURL(new Blob(['BUC1',salt,body]))
  link.download='Advisor-'+new Date().toISOString().slice(0,10)+'.buc'
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
@@ -110,4 +113,61 @@ function publishFile(id){
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
  modal('Publish shared schedule','<p>Only repository maintainers can publish. Upload the downloaded <b>shared.json</b> to the web folder, replacing the existing file. Commit the change to main. Reload the planner after GitHub Pages finishes deploying.</p><p>This public file includes schedules only. Never upload student files or backups to GitHub.</p><a target="_blank" rel="noopener" href="https://github.com/Magz2077/buc-academic-planner/upload/main/web">Open GitHub upload</a>')
+}
+
+// A GitHub owner can use local planning without creating a separate advisor profile.
+async function ownerProfile(id,material,displayName){
+ if(!material)throw Error('GitHub did not unlock planning. Please sign in again.')
+ vaultID='github-'+id
+ vaultKey=await crypto.subtle.importKey('raw',Uint8Array.from(atob(material),c=>c.charCodeAt(0)),'AES-GCM',false,['encrypt','decrypt'])
+ const row=await profileRow(vaultID)
+ vaultSalt=null
+ const name=displayName||'Magz2077'
+ if(!row){
+  const created=await saveLocal(name,[])
+  return {user:vaultID,name,local:true,records:[],rev:created.rev}
+ }
+ const profile=JSON.parse(decoder.decode(await openBytes(row.body,'BUC profile v1')))
+ return {user:vaultID,name,local:true,records:profile.records,rev:row.rev}
+}
+function ownerPanel(){
+ modal('Admin · Magz2077','<p>Student plans and PDFs stay encrypted in this browser. Sign back in with GitHub on this device to unlock them. Only schedules are published.</p><div class=row><button class=primary onclick="ownerTransfer(false)">Download encrypted backup</button><button onclick="ownerTransfer(true)">Import backup</button><button onclick="leavePlanner()">Lock planner</button></div>')
+}
+function ownerTransfer(importing){
+ modal(importing?'Import student plans':'Back up student plans','<form><p>'+(importing?'New student IDs will be added to your admin profile. Existing IDs are skipped. Reattach original PDFs separately.':'Choose a unique backup password. Keep this password and your original PDFs separately. You will need the password to restore these plans.')+'</p>'+(importing?'<label>Planner backup<input type=file name=backup accept=".buc" required></label>':'')+'<label>Backup password<input type=password name=passphrase required minlength=12 autocomplete=off placeholder="At least 12 characters"></label>'+(importing?'':'<label>Confirm password<input type=password name=repeat required autocomplete=off></label>')+'<output class=danger role=alert></output><div class=row><button type=button onclick="ownerPanel()">Cancel</button><button type=submit class=primary>'+(importing?'Import students':'Download backup')+'</button></div></form>')
+ const form=dlg.querySelector('form')
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const f=form.elements,button=form.querySelector('[type=submit]'),pw=f.passphrase.value
+  button.disabled=true
+  try{
+   await writeQueue
+   if(saveError)throw Error('Resolve the save error first.')
+   if(importing){
+    const file=f.backup.files[0]
+    if(await file.slice(0,4).text()!=='BUC1')throw Error('Choose a BUC backup.')
+    const key=await deriveVault(pw,new Uint8Array(await file.slice(4,20).arrayBuffer()))
+    let rows
+    try{rows=JSON.parse(decoder.decode(await openBytes(file.slice(20),'BUC profile v1',key))).records}
+    catch{throw Error('Incorrect password or damaged backup.')}
+    if(!Array.isArray(rows)||!form.isConnected||!dlg.open)return
+    const seen=new Set(data.map(a=>String(a.id))),extra=[]
+    for(const a of rows){
+     if(!a.id||seen.has(String(a.id)))continue
+     seen.add(String(a.id));delete a.pdfKey;extra.push(a)
+    }
+    if(!extra.length)throw Error('No new student IDs in this backup.')
+    if(!confirm('Import '+extra.length+' students and skip '+(rows.length-extra.length)+' existing records?'))return
+    if(!await saveRecords([...data,...extra]))throw Error('Unable to save imported plans.')
+    data.push(...extra);s??=data[0];loadTermPlans();dlg.close();showGuide(false,true)
+   }else{
+    if(pw!==f.repeat.value)throw Error('Passwords do not match.')
+    const salt=randomBytes(16),key=await deriveVault(pw,salt)
+    const body=await sealBytes(encoder.encode(JSON.stringify({name:account.name,records:data})),'BUC profile v1',key)
+    if(!form.isConnected||!dlg.open)return
+    downloadBackup(salt,body);dlg.close()
+   }
+  }catch(err){form.querySelector('output').textContent=err.message}
+  finally{button.disabled=false}
+ }
 }

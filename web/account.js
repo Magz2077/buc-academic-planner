@@ -30,8 +30,8 @@ async function boot(local){
   else{loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()}
   document.body.classList.remove('waiting')
   gate.hidden=true
-  if(account.local){document.getElementById("replayTour").hidden=false;advisorTour.start(true)}
-  if(account.admin&&localStorage.getItem('bucRecords2')&&!account.rev)profilePanel()
+  if(account.local){document.getElementById("replayTour").hidden=false;if(!account.publisher)advisorTour.start(true)}
+  if(account.admin&&!account.publisher&&localStorage.getItem('bucRecords2')&&!account.rev)profilePanel()
  }catch(e){gateMsg.textContent=e.message}
 }
 function saveRecords(list){
@@ -58,6 +58,7 @@ async function publishSchedules(terms,active){
  account.calendarRev=result.rev
 }
 function profilePanel(){
+ if(account.publisher)return ownerPanel()
  if(account.local)return localPanel()
  const legacy=account.admin&&localStorage.getItem('bucRecords2')
  modal('My account','<p><b>'+esc(account.name)+'</b> · '+(account.admin?'Administrator':'Advisor')+'</p><p>'+esc(account.email)+'</p><p>Student records and plans are private to your account. Original PDFs stay in this browser. The active schedule is shared.</p>'+(legacy?'<button onclick="importOld()">Import previous browser records</button><small>Moves the previous planner records and schedules into this account. Only schedules are shared.</small>':'')+'<p><button class=primary onclick="leavePlanner()">Sign out</button></p>')

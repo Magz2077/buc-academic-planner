@@ -126,7 +126,7 @@ const plannerNavigationUI=(()=>{
    if(i!==-1&&j!==i)continue
    const o=sol[j]
    if(o.online)online.push(title(codes[j])+' · LMS outside campus hours')
-   for(const t of o.times)if(day===-1||decode(t).day===day)rows.push([t,timesText([t])+' · '+title(codes[j])+' · '+origin(o,t).page])
+   for(const t of o.times)if(day===-1||decode(t).day===day)rows.push([t,timesText([t])+' · '+title(codes[j])+' · '+origin(o,t).page+' · '+roomLabel(roomOf(origin(o,t).page,codes[j],t))])
   }
   return [...rows.sort((a,b)=>a[0].localeCompare(b[0])).map(r=>r[1]),...(day===-1?online:[])].join('\n')||'No campus meetings on this day.'
  }
@@ -150,7 +150,7 @@ const plannerNavigationUI=(()=>{
   const everyone=!matches.length&&has(/\b(who|students|roster|everyone|whole profile|student count|how many students|dashboard|all plans)\b|مين|الطلاب|الطلبة|عدد الطلاب|طلاب|طلبة/)
   const warnings=has(/warn|انذار/),failed=has(/fail|retake|راسب|سقط|اعادة/),clashes=has(/conflict|overlap|تعارض/),outside=has(/outside|deviation|خارج/),overload=has(/overload|21 (ch|credits?|hours?)|approval|موافقة|21 ساعة/),progress=has(/graduat|progress|remaining|تخرج|متبقي/)
   const day=['saturday سبت السبت','sunday احد الاحد','monday اثنين الاثنين الاتنين','tuesday الثلاثاء التلات','wednesday الاربعاء الاربع','thursday الخميس','friday الجمعة'].findIndex(d=>d.split(' ').some(w=>contains(q,w)))
-  const schedule=day!==-1||has(/time|schedule|when|lecture|section|lab\b|جدول|موعد|معاد|محاضر|سكشن|معمل|امتي/)
+  const schedule=day!==-1||has(/room|where|location|مكان|فين|قاعة|time|schedule|when|lecture|section|lab\b|جدول|موعد|معاد|محاضر|سكشن|معمل|امتي/)
   const limitQuery=has(/credit limit|hours allowed|how many (credit hours|credits|ch|hours) can|maximum|limits|الساعات المسموحة|الحد الاقصي/)
   const missingID=has(/\b(?:student|id|demo|طالب) \d+\b/)||has(/\b\d{5,}\b/)
   if(!matches.length&&missingID){scope.value='';return say('No matching student ID. Choose a student from this profile.')}
@@ -180,7 +180,7 @@ const plannerNavigationUI=(()=>{
    return say([list.length+' students with preferred group '+group,...list.map(name)].join('\n'),'Dashboard')
   }
   if(group&&!course){
-   const rows=Object.entries(timetable[group]).map(([k,t])=>title(k)+'\n'+(group==='Online Courses'?'LMS · outside campus hours':timesText(t)))
+   const rows=Object.entries(timetable[group]).map(([k,t])=>title(k)+'\n'+(group==='Online Courses'?'LMS · outside campus hours':t.map(v=>timesText([v])+' · '+roomLabel(roomOf(group,k,v))).join(' · ')))
    return say(rows.join('\n\n')||'No scheduled courses.',termLabel+' · '+group)
   }
   if(course){
@@ -200,7 +200,7 @@ const plannerNavigationUI=(()=>{
    }
    if(schedule||group||has(/groups|offered|available|جروب/)){
     if(!group&&a?.plan?.includes(i)&&!has(/all groups|offered|available|كل الجروبات/))return say(timetableFor(a,i,day),name(a)+' · '+termLabel)
-    const rows=Object.entries(timetable).filter(([g,list])=>(!group||g===group)&&list[course]).map(([g,list])=>g==='Online Courses'?'LMS · outside campus hours':g+' · '+timesText(list[course]))
+    const rows=Object.entries(timetable).filter(([g,list])=>(!group||g===group)&&list[course]).map(([g,list])=>g==='Online Courses'?'LMS · outside campus hours':g+' · '+list[course].map(v=>timesText([v])+' · '+roomLabel(roomOf(g,course,v))).join(' · '))
     return say(rows.join('\n')||'No verified offering for this selection.',source+' · '+termLabel)
    }
    const details=[source+' · '+c[7]+' CH']

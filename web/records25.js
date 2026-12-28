@@ -33,7 +33,7 @@ function calendar25(start,end,a=s,solution=assigned){
   const prefix=new Date(date).toISOString().slice(0,10).replaceAll('-','')+'T'
   const time=h=>prefix+String(h+8).padStart(2,'0')+'3000'
   const count=1+Math.floor((finish-date)/(7*day)),group=origin(solution[i],t).page
-  lines.push('BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@buc-planner','DTSTAMP:'+stamp,'DTSTART;TZID=Africa/Cairo:'+time(m.start),'DTEND;TZID=Africa/Cairo:'+time(m.start+m.len),'RRULE:FREQ=WEEKLY;COUNT='+count,'SUMMARY:'+clean(courses[i][1]+' · '+calTypes[t[3]]+' · '+group),'DESCRIPTION:'+clean(codes[i]+' · '+planLabel(a)),'END:VEVENT')
+  lines.push('BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@buc-planner','DTSTAMP:'+stamp,'DTSTART;TZID=Africa/Cairo:'+time(m.start),'DTEND;TZID=Africa/Cairo:'+time(m.start+m.len),'RRULE:FREQ=WEEKLY;COUNT='+count,'SUMMARY:'+clean(courses[i][1]+' · '+calTypes[t[3]]+' · '+group),'LOCATION:'+clean(roomLabel(roomOf(group,codes[i],t))),'DESCRIPTION:'+clean(codes[i]+' · '+planLabel(a)),'END:VEVENT')
   events++
  }
  if(!events)throw Error('No campus meetings within those dates. LMS courses have no calendar events.')

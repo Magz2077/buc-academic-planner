@@ -2,7 +2,7 @@ const originalSchedule=schedules
 const schoolTerms=account.calendar?.terms||{}
 const fallID='2026-1'
 let activeID=account.calendar?.active||fallID
-let currentCalendar=schoolTerms[activeID]||{year:2026,semester:1,groups:originalSchedule}
+let currentCalendar=schoolTerms[activeID]||{year:2026,semester:1,groups:originalSchedule,rooms:fallRooms}
 const termName=c=>'Semester '+c.semester+' · '+c.year+'/'+(+c.year+1)
 const groupPattern=/^(?:[1-4] (?:CES|EEC) [A-Z0-9(),-]{1,14}|Freshmen [A-Z]\d{1,2}|(?:Online|Common) Courses)$/
 function normalizeGroup(text){
@@ -19,6 +19,32 @@ function classify(text){
  if(!code)code=Object.keys(review).find(k=>u.replace(/ +/g,'').includes(k))||''
  const type=/\bLAB|\bB$/.test(u)?'B':/\bTUT|\bSECTION|\bT$/.test(u)?'T':/\bLEC|\bL$/.test(u)?'L':''
  return {code:code||'',type}
+}
+function locationKey(group,code,t){return [group,code,t].join('|')}
+function normalizeRoom(value){
+ const name=typeof value==='string'?value.trim().replace(/\s+/g,' '):''
+ return /^lab *x$/i.test(name)?'Lab 317':name.replace(/^(\d+) Lab$/i,'Lab $1')
+}
+function roomOf(group,code,t,c=currentCalendar){
+ if(group==='Online Courses')return ''
+ const value=c.rooms?.[locationKey(group,code,t)]
+ return normalizeRoom(value)
+}
+function roomLabel(value){
+ return normalizeRoom(value)||'Room TBA'
+}
+function rowRoom(r,c){
+ return roomOf(r.group,r.code,''+r.day+r.start+r.len+r.type,c)
+}
+function roomMap(rows){
+ return Object.fromEntries(rows.filter(r=>r.group!=='Online Courses'&&r.room).map(r=>[locationKey(r.group,r.code,''+r.day+r.start+r.len+r.type),normalizeRoom(r.room)]))
+}
+function pdfLocation(items,x,y,r,b){
+ const labels=items.filter(t=>{
+  const left=t.transform[4]/.75,cy=(612-t.transform[5]-t.height/3)/.75
+  return left>x&&left<=x+39&&left<r&&cy>y&&cy<b&&t.height<7
+ }).map(t=>t.str.trim().replace(/\s+/g,' ')).filter(v=>/^(?:(?:H|L|Lab|CP|DS|CR) *[0-9X]+|[0-9]+ Lab)$/i.test(v))
+ return labels.length===1?normalizeRoom(labels[0]):''
 }
 async function schedulePDF(file){
  const pdf=await import('./pdf.min.mjs')
@@ -47,7 +73,7 @@ async function schedulePDF(file){
    if(!text||/university activities|weekend vacation/i.test(text))continue
    const picked=classify(text)
    if(group==='Online Courses'&&!picked.type)picked.type='L'
-   rows.push({group,day,start,len,...picked,text:'p. '+n+' · '+text})
+   rows.push({group,day,start,len,...picked,room:group==='Online Courses'?'':pdfLocation(items,x,y,r,b),text:'p. '+n+' · '+text})
   }
   if(rows.length===before)throw Error('Cannot read meetings on page '+n)
  }
@@ -55,7 +81,7 @@ async function schedulePDF(file){
  }finally{await doc.destroy()}
 }
 let timetable=currentCalendar.groups
-const baseCalendar={year:2026,semester:1,groups:originalSchedule}
+const baseCalendar={year:2026,semester:1,groups:originalSchedule,rooms:fallRooms}
 let draftRows=[],scheduleGroup='',calendarFiles=[],calendarWarnings=[],calendarDraft=null
 function timeRows(groups){
  return Object.entries(groups).flatMap(([group,v])=>Object.entries(v).flatMap(([code,times])=>times.map(([day,start,len,type])=>({group,code,day:+day,start:+start,len:+len,type}))))
@@ -69,7 +95,7 @@ function manager(editor=false){
 }
 function editSchedule(copy){
  calendarDraft=copy?{year:currentCalendar.year,semester:currentCalendar.semester,name:'Edited timetable'}:{year:+currentCalendar.year+(currentCalendar.semester===2?1:0),semester:currentCalendar.semester===1?2:1,name:''}
- draftRows=copy?timeRows(timetable):[]
+ draftRows=copy?timeRows(timetable).map(r=>({...r,room:rowRoom(r,currentCalendar)})):[]
  scheduleGroup=draftRows[0]?.group||''
  calendarFiles=[];calendarWarnings=[]
  modal(copy?'Edit a copy':'New schedule','<div class=batch><div class=fields><label>Starting year<input id=calYear type=number min=2000 max=2100 value="'+calendarDraft.year+'"></label><label>Semester<select id=calSemester><option value=1>1 · Fall</option><option value=2>2 · Spring</option></select></label></div><label>Schedule name (optional)<input maxlength=60 id=calName value="'+esc(calendarDraft.name)+'" placeholder="e.g. Final timetable"></label><label>Upload timetable PDFs<input type=file accept=".pdf,application/pdf" multiple id=calInput></label><p class=entrynote>Select the BUC timetable PDFs together or add one at a time. Use the same grid layout as the Fall 2026 files. A matching group replaces its draft entries. You can also add meetings manually.</p><div id=importLog role=status></div><div id=calBody></div><div class=bottom><output class=danger id=calError role=alert></output><div class=row><button onclick="manager(true)">Cancel</button><button onclick="semesterView.draft()">Preview schedule</button><button class=primary id=calSave onclick="saveSchedule()">Save as new schedule</button></div></div></div>')
@@ -114,7 +140,7 @@ function scheduleBody(){
  const rows=draftRows.filter(r=>r.group===scheduleGroup).sort((a,b)=>a.day-b.day||a.start-b.start)
  calBody.innerHTML='<p><b>'+groups.length+' groups · '+draftRows.length+' meetings</b></p>'+(bad.length?'<button class=danger onclick="nextIssue()">Review '+bad.length+' unresolved meetings</button>':'')+'<p class=entrynote>Verify imported times and codes against the original PDFs. Courses marked reference only do not enter student plans.</p><label>Group to review<select onchange="scheduleGroup=this.value;scheduleBody()">'+groups.map(g=>'<option '+(g===scheduleGroup?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label><div class=row><button onclick="meetingEditor(-1)">＋ Add meeting</button><button onclick="newGroup()">＋ New group</button></div>'+rows.map(r=>{
  const idx=draftRows.indexOf(r)
- return '<div class=item><div><b>'+esc(r.code||'Unknown')+' · '+(r.group==='Online Courses'?'LMS':calTypes[r.type]||'Choose type')+'</b><small>'+(r.group==='Online Courses'?'Outside university hours':calDays[r.day]+' '+(8+r.start)+':30–'+(8+r.start+r.len)+':30')+' · '+esc(courses[codes.indexOf(r.code)]?.[1]||'Reference only')+'</small><small>'+esc(r.text||'')+'</small><small class=danger>'+rowProblem(r)+'</small></div><button onclick="meetingEditor('+idx+')">Edit</button><button class=danger onclick="dropMeeting('+idx+')">Remove</button></div>'
+ return '<div class=item><div><b>'+esc(r.code||'Unknown')+' · '+(r.group==='Online Courses'?'LMS':(calTypes[r.type]||'Choose type')+' · '+esc(roomLabel(r.room)))+'</b><small>'+(r.group==='Online Courses'?'Outside university hours':calDays[r.day]+' '+(8+r.start)+':30–'+(8+r.start+r.len)+':30')+' · '+esc(courses[codes.indexOf(r.code)]?.[1]||'Reference only')+'</small><small>'+esc(r.text||'')+'</small><small class=danger>'+rowProblem(r)+'</small></div><button onclick="meetingEditor('+idx+')">Edit</button><button class=danger onclick="dropMeeting('+idx+')">Remove</button></div>'
  }).join('')
 }
 function nextIssue(){const i=draftRows.findIndex(rowProblem);if(i>=0)meetingEditor(i)}
@@ -132,6 +158,7 @@ function meetingEditor(i,fresh=false){
  const options=(values,current)=>values.map(([k,label])=>'<option value="'+esc(k)+'" '+(k===current?'selected':'')+'>'+esc(label)+'</option>').join('')
  panel.innerHTML='<h2>'+(i<0?'Add meeting':'Edit meeting')+'</h2><p>'+esc(r.text||'')+'</p><form><label>Group<input name=group required placeholder="1 EEC A1" value="'+esc(r.group)+'"></label><small>Use 1 EEC A1, 2 CES B2, Freshmen A1, Online Courses or Common Courses.</small><label>Course<select name=course required>'+options([['','Choose course'],...courses.map(c=>[c[0],c[0]+' · '+c[1]]).sort(),...Object.keys(review).map(k=>[k,k+' · Reference only'])],r.code)+'</select></label><div class=fields><label>Meeting<select name=kind required>'+options([['','Choose type'],...Object.entries(calTypes)],r.type)+'</select></label><label>Day<select name=day>'+options(calDays.map((v,k)=>[k,v]),r.day)+'</select></label><label>Starts<select name=start>'+options(Array.from({length:8},(_,k)=>[k,(8+k)+':30']),r.start)+'</select></label><label>Duration (hours)<input name=hours required type=number min=1 max=8 value="'+r.len+'"></label></div><p class=danger role=alert></p><div class=row><button type=button onclick="this.closest(\'dialog\').close()">Cancel</button><button class=primary>Save meeting</button></div></form>'
  const fields25=panel.querySelector('.fields'),group25=panel.querySelector('[name=group]')
+ fields25.insertAdjacentHTML('beforeend','<label>Location<input name="room" maxlength="60" placeholder="Room TBA" value="'+esc(r.room||'')+'"></label>')
  fields25.insertAdjacentHTML('afterend','<p>Online courses run on the LMS outside university hours.</p>')
  group25.oninput=()=>{
   const online=normalizeGroup(group25.value)==='Online Courses'
@@ -144,7 +171,7 @@ function meetingEditor(i,fresh=false){
  panel.querySelector('form').onsubmit=e=>{
   e.preventDefault()
   const v=Object.fromEntries(new FormData(e.target))
-  const item={...r,group:normalizeGroup(v.group),code:v.course,type:v.kind,day:+v.day,start:+v.start,len:+v.hours}
+  const item={...r,group:normalizeGroup(v.group),code:v.course,room:normalizeRoom(v.room),type:v.kind,day:+v.day,start:+v.start,len:+v.hours}
   if(item.group==='Online Courses')Object.assign(item,r.group==='Online Courses'&&r.type?{type:r.type,day:r.day,start:r.start,len:r.len}:{type:'L',day:0,start:0,len:1})
   const index=i<0?draftRows.length:i
   draftRows[index]=item
@@ -165,7 +192,7 @@ async function saveSchedule(){
   const times=((groups[r.group]??={})[r.code]??=[])
   times.push(''+r.day+r.start+r.len+r.type)
  }
- const id=crypto.randomUUID(),c={year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'Schedule '+(Object.keys(schoolTerms).length+1),groups}
+ const id=crypto.randomUUID(),c={year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'Schedule '+(Object.keys(schoolTerms).length+1),groups,rooms:roomMap(draftRows)}
  if(!auditConfirm(c))return
  if(!confirm((account.publisher?'Publish this version to the public repository? It will stay inactive until you activate it. ':'')+'Save '+termName(c)+' with '+Object.keys(groups).length+' groups and '+draftRows.length+' meetings? '+(calendarWarnings.length?'Some files failed to import. ':'')+'Review the timetable before using it.'))return
  try{if(account.publisher||!account.local)await publishSchedules({...schoolTerms,[id]:c},activeID)}catch(e){return calError.textContent=e.message}
@@ -201,7 +228,7 @@ const scheduleFormat='BUC-Schedule-v1'
 const periods=Array.from({length:9},(_,i)=>String(i+8).padStart(2,'0')+':30')
 function schedulePackage(c){
  return {format:scheduleFormat,year:c.year,semester:c.semester,name:c.name||'BUC timetable',meetings:timeRows(c.groups).map(r=>({
-  group:r.group,course:r.code,type:calTypes[r.type],day:calDays[r.day],start:periods[r.start],end:periods[r.start+r.len]
+  group:r.group,course:r.code,room:rowRoom(r,c),type:calTypes[r.type],day:calDays[r.day],start:periods[r.start],end:periods[r.start+r.len]
  }))}
 }
 function exportTimetable(){
@@ -229,7 +256,8 @@ function decodeSchedule(text){
   const bits=((1<<(end-start))-1)<<start
   if(seen.has(slot)||m.group!=='Online Courses'&&(busy.get(key)&bits))fail('Duplicate or overlapping meeting for this course')
   seen.add(slot);busy.set(key,(busy.get(key)||0)|bits)
-  return {group:m.group,code:m.course,type,day,start,len:end-start}
+  if(m.room!=null&&(typeof m.room!=='string'||m.room.length>60||/[\r\n]/.test(m.room)))fail('Invalid meeting location')
+  return {group:m.group,code:m.course,type,day,start,len:end-start,room:m.group==='Online Courses'?'':normalizeRoom(m.room)}
  })
  return {year:c.year,semester:c.semester,name:c.name,rows}
 }

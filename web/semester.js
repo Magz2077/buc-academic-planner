@@ -8,6 +8,7 @@ const semesterView=(()=>{
   const events=timeRows({[g]:effectiveGroups(c)[g]}).sort((a,b)=>a.day-b.day||a.start-b.start||b.len-a.len||numeric(a.code,b.code))
   const days=calDays.map(()=>[])
   for(const e of events){
+   e.room=rowRoom(e,c)
    const ends=days[e.day]
    let lane=ends.findIndex(t=>t<=e.start)
    if(lane===-1)lane=ends.length
@@ -18,7 +19,7 @@ const semesterView=(()=>{
  }
  function sheet(c,g,status,student){
   const {events,counts,subjects,online=[]}=student||layout(c,g)
-  const total=counts.reduce((a,b)=>a+b,0),rh=Math.max(110,Math.floor(724/total))
+  const total=counts.reduce((a,b)=>a+b,0),rh=Math.max(132,Math.floor(724/total))
   const height=Math.max(990,204+rh*total+62,student?0:280+online.length*34)+(student?online.length*25:0)
   const ink='#142f42',muted='#465e70',teal='#00786e'
   let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 '+height+'" role="img" aria-label="'+esc(g+' weekly schedule')+'" font-family="Arial, sans-serif">'
@@ -31,7 +32,7 @@ const semesterView=(()=>{
   measure.font='bold 20px Arial'
   function eventTitle(e,x,cy,w,fg){
    const label=e.title||titleOf(e.code)+(review[e.code]?' *':'')
-   const extra=student?19:0
+   const extra=student?38:19
    const max=w-23
    let size=e.len===1?17:20,rows
    for(;size>=13;size--){
@@ -49,6 +50,7 @@ const semesterView=(()=>{
    rows.forEach((line,i)=>txt(x+w/2,top+i*step,line,size,fg,700,'middle',max))
    txt(x+w/2,top+rows.length*step+4,calTypes[e.type],16,fg,400,'middle')
    if(student)txt(x+w/2,top+rows.length*step+23,e.group,16,fg,700,'middle',max)
+   txt(x+w/2,top+rows.length*step+4+extra,roomLabel(e.room),16,fg,700,'middle',max)
   }
   rect(0,0,1400,height,'white')
   rect(42,32,7,82,teal,3)
@@ -127,7 +129,7 @@ const semesterView=(()=>{
    get('.svAll').textContent='Download '+choices.length+' groups as one PDF'
    get('.svAll').hidden=choices.length<2
    mode.textContent=list?'Grid view':'List view'
-   body.innerHTML=group==='Online Courses'?'<div class=svList><h3>LMS · Outside university hours</h3>'+subjects.map(k=>'<p>'+esc(titleOf(k))+'</p>').join('')+'</div>':list?'<div class=svList><h3>'+esc(group)+' · '+esc(termName(c))+'</h3>'+calDays.map((day,d)=>events.some(e=>e.day===d)?'<h4>'+day+'</h4>'+events.filter(e=>e.day===d).map(e=>'<div style="border-color:'+colors[e.type][2]+'"><b>'+periods[e.start]+' – '+periods[e.start+e.len]+'</b><span>'+esc(titleOf(e.code))+'</span><small>'+calTypes[e.type]+'</small></div>').join(''):'').join('')+'</div>':sheet(c,group,status).svg
+   body.innerHTML=group==='Online Courses'?'<div class=svList><h3>LMS · Outside university hours</h3>'+subjects.map(k=>'<p>'+esc(titleOf(k))+'</p>').join('')+'</div>':list?'<div class=svList><h3>'+esc(group)+' · '+esc(termName(c))+'</h3>'+calDays.map((day,d)=>events.some(e=>e.day===d)?'<h4>'+day+'</h4>'+events.filter(e=>e.day===d).map(e=>'<div style="border-color:'+colors[e.type][2]+'"><b>'+periods[e.start]+' – '+periods[e.start+e.len]+'</b><span>'+esc(titleOf(e.code))+'</span><small>'+calTypes[e.type]+' · '+esc(roomLabel(e.room))+'</small></div>').join(''):'').join('')+'</div>':sheet(c,group,status).svg
    const flags=subjects.map(k=>[k,review[k]||notes[k]||(k==='ELC369'&&group==='3 CES B'?'Lecture only • tutorial unconfirmed':'')]).filter(([,n])=>n)
    const noteFor=(k,n)=>['ELC461','ELC491'].includes(k)?'Verify the course code against the bylaw.':k==='Review-SI'?'The source shares a code with Human Rights.':review[k]?n.split(' • ')[1]:n
    if(flags.length)body.insertAdjacentHTML('beforeend','<div class=notice>'+flags.map(([k,n])=>esc(titleOf(k)+' · '+noteFor(k,n))).join('<br>')+'</div>')
@@ -176,13 +178,13 @@ const semesterView=(()=>{
   }
   const groups={}
   for(const r of draftRows)((groups[r.group]??={})[r.code]??=[]).push(''+r.day+r.start+r.len+r.type)
-  open({year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'New timetable',groups},scheduleGroup,'Draft')
+  open({year:+calYear.value,semester:+calSemester.value,name:calName.value.trim()||'New timetable',groups,rooms:roomMap(draftRows)},scheduleGroup,'Draft')
  }
  function studentPlan(){
   if(!s?.plan?.length)return null
   const events=s.plan.flatMap(i=>assigned[i].times.map(t=>({
    code:codes[i],title:courses[i][1],day:+t[0],start:+t[1],len:+t[2],type:t[3],
-   group:origin(assigned[i],t).page,lane:0
+   group:origin(assigned[i],t).page,room:roomOf(origin(assigned[i],t).page,codes[i],t),lane:0
   }))).sort((a,b)=>a.day-b.day||a.start-b.start)
   return {events,status:planLabel(s),online:s.plan.filter(i=>assigned[i].online).map(i=>codes[i]),counts:calDays.map(()=>1),subjects:s.plan.map(i=>codes[i]),name:s.name,id:s.id,department:s.d,credits:sum(s.plan),calendar:currentCalendar}
  }

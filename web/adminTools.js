@@ -27,8 +27,8 @@ function audit(c){
    used.set(k,code)
   }
  }
- const keys=g=>new Set(timeRows(g).map(r=>[r.group,r.code,timesText([''+r.day+r.start+r.len+r.type])].join(' · ')))
- const before=keys(currentCalendar.groups),after=keys(c.groups)
+ const keys=cal=>new Set(timeRows(cal.groups).map(r=>[r.group,r.code,rowRoom(r,cal),timesText([''+r.day+r.start+r.len+r.type])].join(' · ')))
+ const before=keys(currentCalendar),after=keys(c)
  const affected=data.map(a=>[a,impact(a,c)]).filter(x=>x[1].length)
  const added=[...after].filter(k=>!before.has(k)),removed=[...before].filter(k=>!after.has(k))
  return {added,removed,affected,warnings:[...warnings],errors:[...errors],label:added.length+' added · '+removed.length+' removed · '+affected.length+' affected plans in this profile · '+warnings.size+' warnings'}

@@ -36,7 +36,7 @@ const browser=vm.createContext({
  dlg:{showModal(){},close(){},querySelectorAll(){return []}},window:{addEventListener(){}},
  Image:class{},PDFLib:{},account:{records:[{name:'Sample',id:'A',level:2,g:3,d:'EEC',home:'1 EEC B1',f:[]}],name:'Advisor',user:'user1'},saveRecords:()=>true
 })
-vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','desk27','efficiency28','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
+vm.runInContext(['groups','locations','calendar','statements','warnings','app','print','batch','desk27','efficiency28','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
 loadTermPlans();assert.equal(stageOf(s),"Not planned");s.plan=best();render()
 const pinned=s.plan.find(i=>partKey(assigned[i],true)),key17=partKey(assigned[pinned],true)
 s.pins={[pinned]:[key17,'']}
@@ -120,12 +120,25 @@ const mixed=choices[s.d][splitIndex].find(o=>o.split&&o.times.some(t=>t.endsWith
 s.pins={[splitIndex]:[partKey(mixed,true),partKey(mixed,false)]}
 s.plan=[splitIndex,...s.plan.filter(i=>i!==splitIndex)]
 render()
+assert.equal(Object.keys(fallRooms).length,817)
+assert.equal(Object.values(fallRooms).filter(v=>v==='Lab 317').length,6)
+assert.equal(roomOf('1 EEC B2','ELC151','042B'),'Lab 317')
+assert.equal(roomOf('1 EEC B2','ELC151','042B',{groups:{}}),'')
+assert.equal(roomOf('1 EEC B1','ELC151','042B'),'')
+assert.equal(normalizeRoom('lab x'),'Lab 317')
+assert.equal(roomLabel(''),'Room TBA')
+assert.equal(roomOf('4 CES (A,B)','ELC368','302L'),'CR 305')
+assert.equal(roomOf('4 CES (A,B)','COM446','302L'),'CR 306')
+const roomsRoundTrip=roomMap(decodeSchedule(JSON.stringify(schedulePackage(baseCalendar))).rows)
+assert.deepEqual(roomsRoundTrip,fallRooms)
 const weekly=semesterView.studentPlan()
 assert(assigned[splitIndex].split)
 const page22=semesterView.sheet(weekly.calendar,weekly.name,'',weekly).svg
 const labels22=page22.replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ')
 for(const entry of weekly.events){
  const expected=entry.type==='L'?mixed.lec:mixed.practical
+ assert.equal(entry.room,rowRoom(entry,baseCalendar))
+ assert(page22.includes(esc(roomLabel(entry.room))))
  if(entry.code===codes[splitIndex])assert.equal(entry.group,expected.page)
  assert(labels22.includes(esc(entry.title)+' '+calTypes[entry.type]+' '+esc(entry.group)))
  assert(app.innerHTML.includes('<b>'+esc(entry.title)+'</b><span>'+calTypes[entry.type]+'</span><strong>'+esc(entry.group)+'</strong>'))

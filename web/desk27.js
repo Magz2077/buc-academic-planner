@@ -174,7 +174,7 @@ function quick27(i){
  const o=assigned[i],pin=s.pins?.[i],locked=s.stage==='Finalized'
  if(!o)return
  const button=(action,label)=>'<button onclick="'+action+'">'+label+'</button>'
- const meetings=o.times.map(t=>'<p>'+esc(timesText([t]).replace('Tutorial','Section')+' · '+origin(o,t).page)+'</p>').join('')
+ const meetings=o.times.map(t=>'<p>'+esc(timesText([t]).replace('Tutorial','Section')+' · '+origin(o,t).page+' · '+roomLabel(roomOf(origin(o,t).page,codes[i],t)))+'</p>').join('')
  const changes=[partKey(o,true)&&button('pickGroups('+i+',0)','Change lecture'),partKey(o,false)&&button('pickGroups('+i+',1)','Change section / lab'),
  !o.online&&button('compatible27('+i+')','Find compatible groups'),
  button('lock27('+i+')',pin?'Unlock course':'Lock course'),
@@ -201,7 +201,7 @@ function replace27(j){
 function compatible27(i){
  const busy=s.plan.reduce((m,j)=>j===i?m:m|assigned[j].mask,0n)
  const alternatives=opts(i).filter(o=>!(busy&o.mask)&&o!==assigned[i]).sort((a,b)=>describeChoice(i,a).off-describeChoice(i,b).off)
- modal('Compatible groups','<div class=batch><p>'+esc(courses[i][1])+' · Other meetings will stay in place. Applying a group locks this course.</p>'+(alternatives.map((o,n)=>'<div class=item><span>'+esc(o.page)+'<small>'+esc(timesText(o.times))+'</small></span><button data-option="'+n+'">Apply group</button></div>').join('')||'<p>No other group fits. Check course locks or open Choose groups.</p>')+'</div>')
+ modal('Compatible groups','<div class=batch><p>'+esc(courses[i][1])+' · Other meetings will stay in place. Applying a group locks this course.</p>'+(alternatives.map((o,n)=>'<div class=item><span>'+esc(o.page)+'<small>'+esc(o.times.map(t=>timesText([t])+' · '+roomLabel(roomOf(origin(o,t).page,codes[i],t))).join(' · '))+'</small></span><button data-option="'+n+'">Apply group</button></div>').join('')||'<p>No other group fits. Check course locks or open Choose groups.</p>')+'</div>')
  dlg.scrollTop=0
  for(const btn of dlg.querySelectorAll('[data-option]'))btn.onclick=()=>{
   if(!editable())return

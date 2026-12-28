@@ -135,7 +135,7 @@ const opts=i=>{
  return lock?list.filter(o=>(!lock[0]||partKey(o,true)===lock[0])&&(!lock[1]||partKey(o,false)===lock[1])):list
 },group=i=>assigned[i]?.label||''
 const origin=(o,t)=>o.split?(t.endsWith('L')?o.lec:o.practical):o
-const meetings=i=>assigned[i].times.map(t=>({...decode(t),source:origin(assigned[i],t)}))
+const meetings=i=>assigned[i].times.map(t=>({...decode(t),room:roomOf(origin(assigned[i],t).page,codes[i],t),source:origin(assigned[i],t)}))
 function isRetake(a,i){return a.f?.includes(codes[i])}
 function preferredFor(a,i){return isRetake(a,i)&&a.retake?a.retake:allowedHome(a,a.home)?a.home:""}
 function retakeSelect(value,d){return homeSelect(value,d).replace('No preference','Use semester preference')}
@@ -203,7 +203,7 @@ function allocation(){
  const report=groupReport(s,assigned)
  modal('Planned groups','<p>'+esc(groupNames(s)||'No preferred group')+'</p>'+s.plan.map(i=>{
   const row=report.rows.find(r=>r.i===i)
-  return '<div class=foot><b>'+codes[i]+' · '+courses[i][1]+'</b>'+(row?' <span class="tag warn">Outside preferred group</span>':'')+(assigned[i].online?' · LMS, no campus meeting':'')+(assigned[i].split?' <span class=tag>Split groups</span>':'')+assigned[i].times.map(t=>'<small><b>'+origin(assigned[i],t).page+'</b> · '+timesText([t])+'</small>').join('')+(row?reasonsHTML(row):'')+'</div>'
+  return '<div class=foot><b>'+codes[i]+' · '+courses[i][1]+'</b>'+(row?' <span class="tag warn">Outside preferred group</span>':'')+(assigned[i].online?' · LMS, no campus meeting':'')+(assigned[i].split?' <span class=tag>Split groups</span>':'')+assigned[i].times.map(t=>'<small><b>'+origin(assigned[i],t).page+'</b> · '+timesText([t])+' · '+esc(roomLabel(roomOf(origin(assigned[i],t).page,codes[i],t)))+'</small>').join('')+(row?reasonsHTML(row):'')+'</div>'
  }).join('')+'<button onclick="batchHome()">Batch plans</button>')
 }
 function generate(){autoPlan27()}
@@ -234,8 +234,8 @@ let [code,name,req,,,ink,bg,ch,t,,kind]=courses[i],on=p.includes(i),why=on?'':re
 t=termOf(i)
 if(on)for(const a of meetings(i)){
  const kind=a.type==='Tutorial'?'Section':a.type
- agenda[a.day].push({start:a.start,html:'<div role=button tabindex=0 data-meeting="'+i+'" style="'+color+'"><time>'+periods[a.start]+' – '+periods[a.start+a.len]+'</time><div><b>'+esc(name)+'</b><small>'+kind+' · '+esc(a.source.page)+'</small></div></div>'})
- grid+='<div class="event studentMeeting" role="button" tabindex="0" data-meeting="'+i+'" title="'+esc(name+' · '+kind+' · '+a.source.page)+'" style="'+color+';grid-row:'+(a.day+2)+';grid-column:'+(a.start+2)+' / span '+a.len+'"><b>'+esc(name)+'</b><span>'+kind+'</span><strong>'+esc(a.source.page)+'</strong></div>'
+ agenda[a.day].push({start:a.start,html:'<div role=button tabindex=0 data-meeting="'+i+'" style="'+color+'"><time>'+periods[a.start]+' – '+periods[a.start+a.len]+'</time><div><b>'+esc(name)+'</b><small>'+kind+' · '+esc(a.source.page)+' · '+esc(roomLabel(a.room))+'</small></div></div>'})
+ grid+='<div class="event studentMeeting" role="button" tabindex="0" data-meeting="'+i+'" title="'+esc(name+' · '+kind+' · '+a.source.page+' · '+roomLabel(a.room))+'" style="'+color+';grid-row:'+(a.day+2)+';grid-column:'+(a.start+2)+' / span '+a.len+'"><b>'+esc(name)+'</b><span>'+kind+'</span><strong>'+esc(a.source.page)+'</strong><span class="roomLabel">'+esc(roomLabel(a.room))+'</span></div>'
 }
 buckets[repeat?0:why==='Passed'?14:kind==='Elective'?11:kind==='Specialization'?12:t||13].push('<label class=course data-course="'+i+'" data-reason="'+esc(why)+'" style="'+color+'"><input type=checkbox '+(on?'checked':'')+(why||s.stage==='Finalized'||s.pins?.[i]?' disabled':'')+' onchange="toggle('+i+')"><span class=stripe></span><div><b>'+name+'</b><small>'+code+' · '+ch+' CH'+(t?' · Term '+t:'')+'</small>'+(notes[code]&&why!=='Passed'?'<small style="color:#975011">'+notes[code]+'</small>':'')+(why&&why!=='Passed'?'<small style="color:#975011">'+why+'</small>':'')+'</div><span class="end muted">'+(on?(assigned[i].split?'Lec '+assigned[i].lec.label+'<br>'+assigned[i].practical.times.filter(t=>!t.endsWith('L')).map(t=>t.endsWith('T')?'Sec':'Lab').filter((x,j,v)=>v.indexOf(x)===j).join('/')+' '+assigned[i].practical.label:group(i)):opts(i).length&&why!=='Passed'?opts(i).length+(opts(i).length===1?' option':' options'):'')+'</span></label>')
 }

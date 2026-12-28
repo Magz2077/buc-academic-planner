@@ -10,7 +10,7 @@ function pickGroups(focusIndex,part=0){if(!editable())return;
   let entries=new Map()
   for(let o of choices[s.d][i]){
    let k=partKey(o,lec)
-   if(k)entries.set(k,k.split('|')[0]+' · '+timesText(k.split('|')[1].split(',')))
+   if(k)entries.set(k,k.split('|')[0]+' · '+k.split('|')[1].split(',').map(t=>timesText([t])+' · '+roomLabel(roomOf(k.split('|')[0],codes[i],t))).join(' · '))
   }
   if(!entries.size)return ''
   let current=partKey(assigned[i],lec)

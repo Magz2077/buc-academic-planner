@@ -8,7 +8,7 @@ const advisorTour=(()=>{
   ['#plannerTab','Review the timetable','Open Timetable to compare alternatives and choose groups. LMS electives count toward credits and stay outside the campus grid.'],
   ['#plannerTab','Record decisions','Eligible students can select 21 CH. Submit requests through the university. Record decisions and approval references in Overview → Approvals before finalizing an overload.'],
   ['#dashboardTab','Review your students','Filter by level, warnings or failed courses. Review next student opens an unfinished plan. Course demand counts plans in this profile.'],
-  ['#plannerTab','Check recovery and graduation','Open Recovery planner on Overview or Graduation scenarios under Academic progress to test assumptions without changing grades.'],
+  ['#plannerTab','Review retakes and graduation','Review failed courses in Recovery planner. Under Academic progress, compare how a failed course or summer pass affects your estimated graduation date.'],
   ['#printBtn','Print or share','Print plan previews the advising form. Under Documents, Student package & calendar creates a ZIP or calendar. Verify the ID before sharing.'],
   ['#batchBtn','Work with a group','Select draft plans to generate together. Review individual approvals and conflicts before finalizing or exporting forms.'],
   ['#accountName','Protect your work','Back up the profile with PDFs before switching devices. Use Dashboard → Recycle bin to restore a deleted record. Sample plans last only in this tab.']

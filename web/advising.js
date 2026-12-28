@@ -32,30 +32,16 @@ function mountStudent(){
  explain+(issues?'<p class=danger>'+esc(issues)+'</p>':'')+(room>0&&s.plan.length?'<button onclick="shortfall()">Review unused credits</button>':'')+
  (sum(s.plan)>policy.normal?'<p class=notice>Overload · '+planApproval(s)+' · University approval required before registration.</p>':'')+
  s.plan.map(j=>'<div class="summaryCourse"><span><strong>'+esc(courses[j][1])+'</strong><small>'+codes[j]+(isRetake(s,j)?' · Retake':'')+'</small></span><span>'+esc(assigned[j].online?'LMS · No campus time':assigned[j].page)+'</span><b>'+courses[j][7]+' CH</b></div>').join('')+
- '<div class="row foot">'+tab('week','View timetable')+'<button onclick="allocation()">Group details</button><button onclick="gpaDialog()">GPA simulator</button></div><label>Private advisor notes<textarea maxlength=3000 rows=3 oninput="s.advisorNote=this.value" onchange="saveRecords(data)">'+esc(s.advisorNote||'')+'</textarea></label></article>'
+ '<div class="row foot">'+tab('week','View timetable')+'<button onclick="allocation()">Group details</button></div><label>Private advisor notes<textarea maxlength=3000 rows=3 oninput="s.advisorNote=this.value" onchange="saveRecords(data)">'+esc(s.advisorNote||'')+'</textarea></label></article>'
  const electives=m.slots.filter(x=>x.key.length===2)
  const progress='<article class=vPanel data-page=progress><h2>Academic progress</h2><progress max="'+m.total+'" value="'+m.earned+'"></progress><p>'+m.earned+' / '+m.total+' CH · '+m.left+' remaining courses</p>'+['U','P'].map((k,n)=>{
   const slots=electives.filter(x=>x.key[0]===k)
   return '<p>'+(n?'Program':'University')+' electives · '+slots.filter(x=>x.status==='Passed').length+' of '+slots.length+' passed · '+slots.filter(x=>x.status==='Planned').length+' planned</p>'
- }).join('')+'<div class=row><button onclick="progressView()">Graduation progress</button><button onclick="degreeMap()">Course map</button><button onclick="futureView()">Future terms</button><button onclick="gpaDialog()">GPA simulator</button></div></article>'
+ }).join('')+'<div class=row><button onclick="progressView()">Graduation progress</button><button onclick="degreeMap()">Course map</button><button onclick="futureView()">Future terms</button></div></article>'
  const docs='<article class=vPanel data-page=docs><h2>Documents</h2><div class=row>'+statementButton(s,i)+'<button onclick="edit()" '+(!account.local?'disabled':'')+'>Verify record</button><button onclick="newStatement()" '+(!account.local?'disabled':'')+'>Update from PDF</button><button onclick="historyView()">Plan history</button></div><h3>Downloads</h3><div class=row><button onclick="previewPlan()" '+(issues?'disabled':'')+'>Advising form</button><button onclick="semesterView.studentPDF(this)" '+(issues?'disabled':'')+'>Weekly timetable</button><button class=primary onclick="exportPacks([s],true,this)" '+(issues?'disabled':'')+'>Advising package</button></div>'+backupInfo()+'</article>'
  layout.insertAdjacentHTML('beforebegin','<div class=studentTabs>'+Object.entries(labels).map(([k,n])=>tab(k,n)).join('')+'</div>'+summary+progress+docs)
  enhanceStudent()
  changePage(studentPage)
-}
-function gpaProjection(g,h,load,next,target){
- return {projected:(g*h+next*load)/(h+load),required:(target*(h+load)-g*h)/load}
-}
-function gpaDialog(){
- modal('GPA simulator','<form class=batch id=gpaForm><p>Current CGPA · '+s.g.toFixed(2)+' · Enter GPA-bearing hours from the transcript. Passed hours may exclude failed attempts. This estimate assumes all new grades count and no prior grades are replaced.</p><div class=fields><label>GPA-bearing hours<input name=base type=number min=0 max=999 required></label><label>New graded hours<input name=load type=number min=1 max=40 required value="'+(sum(s.plan)||limit())+'"></label><label>Expected semester GPA<input name=next type=number min=0 max=4 step=.01 required value=3></label><label>Target CGPA<input name=target type=number min=0 max=4 step=.01 required value="'+policy.warning+'"></label></div><output></output></form>')
- const form=gpaForm
- form.onsubmit=e=>e.preventDefault()
- form.oninput=()=>{
-  const f=new FormData(form),out=form.querySelector('output')
-  if(!form.checkValidity())return out.textContent='Complete all fields.'
-  const {projected,required}=gpaProjection(s.g,...['base','load','next','target'].map(k=>+f.get(k)))
-  out.textContent='Projected CGPA · '+projected.toFixed(3)+' · '+(required>4+1e-8?'Target exceeds the 4.00 scale for this load.':'Minimum semester GPA · '+(Math.ceil(Math.max(0,required)*100-1e-8)/100).toFixed(2))
- }
 }
 function bulkReview(){
  const list=chosen().filter(a=>stageOf(a)!=='Finalized')

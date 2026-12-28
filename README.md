@@ -20,7 +20,7 @@ The menu beside BUC Planner switches between full navigation and a compact view.
 
 - Filter the review queue, compare timetables and record overload decisions before finalization. Use individual or batch planning modes for balanced loads, credit maximization, graduation or recovery.
 - LMS courses count toward credits and appear below the weekly grid. They use no campus time or preferred group. Calendar exports repeat weekly and may need holiday adjustments.
-- Check recovery and graduation estimates against official results. The generator searches a limited number of combinations. Group demand covers the current profile only.
+- Check retake options and graduation estimates against official results. The generator searches a limited number of combinations. Group demand covers the current profile only.
 - Review semester changes and historical statements. Recover deleted students from the recycle bin. Protect downloaded student packages as confidential files.
 - Administrators can maintain additional eligibility rules and group capacities. Publishing these settings is separate from releasing the application.
 
@@ -52,7 +52,7 @@ Open a student and use **Overview**, **Course planning**, **Timetable**, **Acade
 - **Batch plans** exports weekly timetables or advising packages as ZIP files. Verify the selected students and review any skipped plans before finalization.
 - **Check backup** verifies an encrypted backup without overwriting records. The dashboard reminder uses the last download request. Store the file securely and verify it after downloading.
 - **Admin → Edit course map** changes the shared EEC and CES requirements. Add meeting times separately in Schedules. Publishing changes flags existing plans for review. The original CES map lists ELC363 and ELC352 together in term 8. The planner requires a prior pass in ELC363.
-- Project planning uses Article 12 of the May 2022 engineering bylaw, with a default threshold of 70% of program hours. Forecasts and GPA projections are estimates. Check exceptions with the department.
+- Project planning uses Article 12 of the May 2022 engineering bylaw, with a default threshold of 70% of program hours. Graduation dates are estimates based on current CGPA. Check exceptions with the department.
 
 ## Planning tools
 

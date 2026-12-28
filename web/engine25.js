@@ -79,9 +79,8 @@ function advancedEditor(k=codes[0]){
  modal('Advanced eligibility','<form class=batch id=advanced25><label>Course<select name=subject>'+codes.map(c=>'<option value="'+c+'" '+(c===k?'selected':'')+'>'+c+' · '+esc(courseAt(c)[1])+'</option>').join('')+'</select></label><p>Base prerequisite · '+esc(courseAt(k)[2]||'None')+'. Change it in Rules & announcements. These conditions apply in addition. Separate codes with commas.</p><div class=fields>'+
  Object.entries({all:'Pass all (AND)',any:'Pass at least one (OR)',co:'Corequisites',equal:'Prior equivalents accepted for this course'}).map(([field,label])=>'<label>'+label+'<input name="'+field+'" value="'+esc((r[field]||[]).join(', '))+'"></label>').join('')+
  ['hours','level','gpa'].map((field,n)=>'<label>'+['Minimum passed CH','Minimum level (1–5)','Minimum CGPA'][n]+'<input type=number name="'+field+'" min=0 max="'+[300,5,4][n]+'" step="'+[1,1,0.01][n]+'" value="'+(r[field]||0)+'"></label>').join('')+
- '<label><input type=checkbox name=permission '+(r.permission?'checked':'')+'> Department approval</label></div><p>Recovery simulator · shared assumption for previously failed credits</p><select name=repeat><option value=both>Count both attempts</option><option value=replace>Replace failed attempt</option></select><output class=danger></output><button class=primary>Publish eligibility rules</button></form>')
+ '<label><input type=checkbox name=permission '+(r.permission?'checked':'')+'> Department approval</label></div><output class=danger></output><button class=primary>Publish eligibility rules</button></form>')
  const form=advanced25
- form.elements.repeat.value=settings.repeat||'both'
  form.elements.subject.onchange=e=>advancedEditor(e.target.value)
  form.onsubmit=async e=>{
   e.preventDefault()
@@ -95,7 +94,7 @@ function advancedEditor(k=codes[0]){
   const advanced={...settings.advanced,[k]:rule},cycle=cycle25(advanced)
   if(cycle)return out.textContent='Circular prerequisite at '+cycle
   if(!confirm('Publish shared eligibility rules for '+k+'? Existing plans will require review.'))return
-  try{await publisher.save(schoolTerms,activeID,{...settings,advanced,repeat:f.get('repeat'),revision:crypto.randomUUID()});dlg.close()}
+  try{await publisher.save(schoolTerms,activeID,{...settings,advanced,revision:crypto.randomUUID()});dlg.close()}
   catch(err){out.textContent=err.message}
  }
 }

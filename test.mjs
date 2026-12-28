@@ -213,8 +213,6 @@ assert(academicIssue(project24,[],{...a24,level:5,hours:115}))
 assert.equal(academicIssue(project24,[],{...a24,level:5,hours:116}),'')
 assert(academicIssue(project24,[],{...a24,hours:120}))
 assert(academicIssue(codes.indexOf('ELC141'),[],{...a24,pass:[]}).includes('BAS022'))
-assert.equal(gpaProjection(2,30,10,4,2.5).projected,2.5)
-assert.equal(gpaProjection(2,30,10,4,2.5).required,4)
 const before24=codes.slice()
 settings={curriculum:{extra:[{code:'ELC987',title:'Sample course',hours:3,d:'EEC'}],maps:JSON.parse(JSON.stringify(maps))}}
 settings.curriculum.maps.EEC[2].push('ELC987')
@@ -229,7 +227,7 @@ assert.equal(added24,codes.indexOf('ELC987'))
 assert.deepEqual(before24,codes.slice(0,before24.length))
 assert.equal(degree(a24).total,165)
 `,browser)
-console.log('Version 24 eligibility, retakes, electives, planning status, graduation risk, GPA and stable course IDs passed')
+console.log('Version 24 eligibility, retakes, electives, planning status, graduation risk and stable course IDs passed')
 vm.runInContext(`
 settings={}
 loadCurriculum()
@@ -395,3 +393,7 @@ assert.match(electiveMapCatalog('CES',null,'P1'),/data-pool="P3" open/)
 assert.equal(JSON.stringify([maps,data]),mapBefore261)
 `,browser)
 console.log('Elective catalog, department filtering, slot links and historical results passed')
+
+for(const filename of ['advising.js','advisor25.js','engine25.js','tour.js','index.html']){
+ assert.doesNotMatch(fs.readFileSync('web/'+filename,'utf8'),/gpaProjection|gpaDialog|GPA simulator|futureG\b|future CGPA|GPA-bearing hours|Projected CGPA|Recovery simulator/i)
+}

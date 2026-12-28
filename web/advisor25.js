@@ -47,32 +47,26 @@ function explain25(){
 }
 function recovery25(){
  const failed=s.f.filter(k=>courseAt(k)).sort((a,b)=>unlockCount(b)-unlockCount(a)||courseAt(b)[7]-courseAt(a)[7])
- modal('Recovery planner','<form class=batch id=recover25><p>CGPA '+s.g.toFixed(2)+' · Recovery threshold '+policy.warning.toFixed(2)+'. Enter GPA-bearing hours, including failed attempts. Estimates assume a failed attempt earned zero points.</p><div class=fields><label>GPA-bearing hours<input name=h type=number min=1 max=500 required></label><label>New graded CH including retakes<input name=n type=number min=1 max=40 required value="'+(sum(s.plan)||limit())+'"></label><label>Expected semester GPA<input name=g type=number step=.01 min=0 max=4 required value=3></label><label>Repeat rule<select name=rule><option value=both>Count both attempts</option><option value=replace>Replace failed attempt</option></select></label></div><h3>Retakes to include</h3>'+failed.map(k=>'<label class=item><input type=checkbox name=retake value="'+k+'" '+(s.plan.includes(codes.indexOf(k))?'checked':'')+'><span>'+esc(courseAt(k)[1])+' · '+courseAt(k)[7]+' CH<small>'+unlockCount(k)+' downstream requirements · '+(opts(codes.indexOf(k)).length?'Scheduled':'No verified offering')+'</small></span></label>').join('')+'<output></output><button type=button onclick="scenarios25()">Graduation scenarios</button></form>')
- const form=recover25
- form.elements.rule.value=settings.repeat||'both'
- form.onsubmit=e=>e.preventDefault()
- form.oninput=()=>{
-  const f=new FormData(form),h=+f.get('h'),n=+f.get('n'),g=+f.get('g'),out=form.querySelector('output')
-  const repeats=f.getAll('retake'),r=repeats.reduce((v,k)=>v+courseAt(k)[7],0)
-  if(!form.checkValidity()||r>n||r>h)return out.textContent='Check hours and selected retakes.'
-  const total=h+n-(f.get('rule')==='replace'?r:0),need=(policy.warning*total-s.g*h)/n
-  out.innerHTML='<p>Projected CGPA · '+((s.g*h+n*g)/total).toFixed(3)+'</p><p>'+(need>4+1e-8?'Target beyond 4.00 for this load':'Minimum semester GPA · '+(Math.max(0,Math.ceil(need*100-1e-8))/100).toFixed(2))+'</p>'+repeats.map(k=>'<small>'+esc(k)+' · GPA impact of a 1-point grade improvement: +'+(courseAt(k)[7]/total).toFixed(3)+'</small>').join('')
- }
+ const rows=failed.map(k=>{
+  const i=codes.indexOf(k),planned=s.plan.includes(i)
+  const status=planned?'In current plan':reason(i,s.plan)||'Available to add'
+  return '<div class=item><span><b>'+esc(k+' · '+courseAt(k)[1])+'</b><small>'+courseAt(k)[7]+' CH · '+unlockCount(k)+' downstream requirements</small></span><span>'+esc(status)+'</span></div>'
+ })
+ modal('Recovery planner','<div class=batch><h3>Retakes</h3>'+(rows.join('')||'<p>No failed courses in the catalog.</p>')+'<button onclick="dlg.close();changePage(\'courses\')">Course planning</button></div>')
 }
 function scenarios25(){
  if(!s.plan.length)return alert('Build the current plan first.')
- modal('Graduation scenarios','<div class=batch><p>Estimates only. The current plan stays fixed. Later terms assume successful completion, normal loads for the selected CGPA and flexible elective timing. Verify future offerings and permissions.</p><div class=fields><label>Future CGPA<input id=futureG type=number min=0 max=4 step=.01 value="'+Math.max(policy.threshold,s.g)+'"></label><label>Possible failure<select id=fail25>'+s.plan.map(i=>'<option value="'+i+'">'+esc(courses[i][1])+'</option>').join('')+'</select></label><label>Assume passed in summer<select id=summer25><option value="">None</option>'+degree(s).slots.filter(x=>['Remaining','Failed'].includes(x.status)&&courseAt(x.k)&&!x.blocked.length&&!isProject(x.k)).map(x=>'<option value="'+x.k+'">'+esc(x.title)+'</option>').join('')+'</select></label></div><div id=paths25></div></div>')
+ modal('Graduation scenarios','<div class=batch><p>Estimates only. The current plan stays fixed. Later terms assume successful completion, normal loads based on the current CGPA and flexible elective timing. Verify future offerings and permissions.</p><div class=fields><label>Possible failure<select id=fail25>'+s.plan.map(i=>'<option value="'+i+'">'+esc(courses[i][1])+'</option>').join('')+'</select></label><label>Assume passed in summer<select id=summer25><option value="">None</option>'+degree(s).slots.filter(x=>['Remaining','Failed'].includes(x.status)&&courseAt(x.k)&&!x.blocked.length&&!isProject(x.k)).map(x=>'<option value="'+x.k+'">'+esc(x.title)+'</option>').join('')+'</select></label></div><div id=paths25></div></div>')
  function update(){
-  if(!futureG.checkValidity()||!futureG.value)return
-  const g=+futureG.value,failed=+fail25.value,summer=summer25.value
-  const rows=[['Current CGPA',s],['Future CGPA '+g,{...s,g}],['Fail '+codes[failed],{...s,g,plan:s.plan.filter(i=>i!==failed),f:[...s.f,codes[failed]]}]]
-  if(summer)rows.push(['Summer pass · '+summer,{...s,g,summerPass:summer}])
+  const failed=+fail25.value,summer=summer25.value
+  const rows=[['Current plan',s],['Fail '+codes[failed],{...s,plan:s.plan.filter(i=>i!==failed),f:[...s.f,codes[failed]]}]]
+  if(summer)rows.push(['Summer pass · '+summer,{...s,summerPass:summer}])
   paths25.innerHTML=rows.map(([label,a])=>{
    const f=forecast(a),last=f.future.at(-1),result=f.pending.length?'Unresolved · '+f.pending.length+' requirements':last?season(last.term)+' '+last.year+'/'+(last.year+1):'Current term'
    return '<div class=foot><b>'+esc(label)+' · '+result+'</b><small>'+f.load+' CH limit · '+(f.pending.length?'Review sequence':f.delay+' extra terms')+'</small></div>'
   }).join('')
  }
- futureG.oninput=fail25.onchange=summer25.onchange=update;update()
+ fail25.onchange=summer25.onchange=update;update()
 }
 let queueFilter25={d:'',level:'',failed:'',warn:'',statement:'',sort:''},reviewIDs25=[]
 function queueControls(){

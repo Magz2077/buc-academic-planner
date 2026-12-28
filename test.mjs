@@ -265,3 +265,50 @@ assert(ruleProblem('ELC141',{...a25,pass:['BAS022']}))
 assert(asStudent(a25,()=>bundled(codes.indexOf('ELC141'),[])).includes(codes.indexOf('ELC151')))
 `,browser)
 console.log('Version 25 LMS exclusions, recovery workload locks, approvals, schedule impact, alternative prerequisites and corequisites passed')
+
+// Exercise the local assistant through its form, without remote services.
+const elements=new Map()
+function element(key){
+ if(!elements.has(key))elements.set(key,{
+  children:[],value:'',querySelector:element,append(node){this.children.push(node)},
+  replaceChildren(...nodes){this.children=nodes},add(node){this.append(node)},
+  showModal(){},focus(){},setAttribute(k,v){this[k]=v}
+ })
+ return elements.get(key)
+}
+browser.document={
+ getElementById:element,createElement:()=>element(Symbol()),documentElement:{lang:'en'},
+ body:{classList:{contains(){return false},toggle(){}}}
+}
+browser.Option=class{constructor(text,value){Object.assign(this,{text,value})}}
+vm.runInContext(fs.readFileSync('web/assistant.js','utf8'),browser)
+vm.runInContext(`
+ settings={};loadCurriculum()
+ data=[{...a25,name:'Test Alpha',id:'QA-01'},{...b24,name:'Test Beta',id:'QA-02'}]
+ s=data[0]
+`,browser)
+const beforeChat=vm.runInContext('JSON.stringify(data)',browser)
+element('askPlanner').onclick()
+function ask(q){
+ element('input').value=q
+ element('form').onsubmit({preventDefault(){}})
+ return element('.chatLog').children.at(-1).textContent
+}
+assert.match(ask('Who is eligible for 21 CH?'),/Test Alpha/)
+assert.match(ask('ELC 141 prerequisites'),/BAS022/)
+assert.match(ask('Who failed BAS011?'),/Test Beta/)
+assert.match(ask('Who has CGPA below 2.4?'),/Test Beta/)
+assert.match(ask('QA-02'),/2.39/)
+assert.match(ask('Failed courses'),/BAS011/)
+assert.match(ask('QA-01'),/21 CH/)
+assert.match(ask('My timetable'),/LMS/)
+assert.match(ask('DEMO-09'),/No matching student/)
+assert.equal(element('select').value,'')
+assert.equal(vm.runInContext('JSON.stringify(data)',browser),beforeChat)
+element('plannerChat').onclose()
+assert.equal(element('.chatLog').children.length,0)
+element('navSwitch').onclick()
+assert.equal(element('navSwitch')['aria-expanded'],'false')
+element('navSwitch').onclick()
+assert.equal(element('navSwitch')['aria-expanded'],'true')
+console.log('Assistant lookups, read-only behavior, chat clearing and navigation passed')

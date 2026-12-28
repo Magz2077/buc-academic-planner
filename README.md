@@ -4,6 +4,12 @@
 
 Plan a semester, review academic warnings, compare timetables and print advising forms. Complete official registration and approvals through the university.
 
+## Version 25.1
+
+Use **Ask planner** in the sidebar to look up student plans, course requirements, group schedules and guide topics. Select a student or the whole profile. Try “Who failed BAS011?”, “Who has CGPA below 2.4?”, “Can I take ELC141?” or “My Monday timetable”. The chat matches supported questions locally. It cannot access another profile, submit changes or read original PDFs. Closing the panel clears the chat.
+
+The menu beside BUC Planner switches between full navigation and a compact view. The browser remembers the setting.
+
 ## Version 25
 
 - Filter the review queue, compare timetables and record overload decisions before finalization. Use individual or batch planning modes for balanced loads, credit maximization, graduation or recovery.

@@ -1,0 +1,48 @@
+#navSwitch,#askPlanner{justify-content:center;min-height:38px;padding:8px 10px}
+#navSwitch{border:0;background:transparent;color:var(--accent);margin-inline-start:auto}
+#navSwitch:hover{background:var(--soft)}
+#askPlanner{background:#00786e;color:white;border:0;font-weight:650;gap:8px}
+#askPlanner:hover{background:#005e57}
+header .bar .brand{gap:5px}
+#navSwitch svg,#askPlanner svg{flex:none}
+@media screen{
+ .navClosed header .bar>:not(.brand,#askPlanner){display:none!important}
+ .navClosed .bar .brand>:not(#navSwitch){display:none}
+ .navClosed .bar .brand{justify-content:center}
+ .navClosed #navSwitch{margin:0}
+}
+@media screen and (min-width:1200px){
+ body.navClosed:not(.waiting,.publicSchedule){padding-inline-start:60px}
+ body.navClosed:not(.waiting,.publicSchedule) header{width:60px}
+ body.navClosed header .bar{padding-inline:8px}
+ .navClosed #askPlanner span{display:none}
+ header .bar .brand{font-size:16px}
+ header .bar #navSwitch{padding:6px}
+ header .bar{gap:10px}
+ header .bar>*{flex-shrink:0}
+}
+@media screen and (max-width:1199px){
+ header .bar .brand{gap:6px}
+ header .bar #navSwitch{order:-1}
+ header .bar #askPlanner{margin-inline-start:auto}
+ .navClosed header .bar .brand span.titleBUC{display:inline}
+}
+#plannerChat{padding:0;width:min(455px,100%);max-width:100%;height:min(760px,calc(100dvh - 36px));max-height:100dvh;margin-block:auto;margin-inline:auto 18px;overflow:hidden;color:var(--text);background:var(--surface);box-shadow:0 10px 50px #0e2e4333}
+#plannerChat[open]{display:flex;flex-direction:column}
+#plannerChat .chatHead,#plannerChat form,#plannerChat .chatChoices{display:flex;align-items:center;gap:8px;padding:14px 16px}
+#plannerChat h2{font-size:18px;margin:0;flex:1;color:inherit}
+#plannerChat button{font-size:13px;padding:9px 11px;min-width:0}
+#plannerChat label{margin:0;padding:0 16px 14px;color:var(--faint);font-size:13px}
+#plannerChat select,#plannerChat input{margin:5px 0 0;min-width:0;font-size:16px}
+#plannerChat .chatLog{flex:1;overflow:auto;overscroll-behavior:contain;background:var(--soft);padding:16px}
+#plannerChat .chatLog div{width:fit-content;max-width:95%;padding:12px 14px;margin-bottom:12px;line-height:1.55;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:14px;background:var(--surface)}
+#plannerChat .chatLog .asked{margin-inline-start:auto;background:#00786e;color:white}
+#plannerChat .chatLog small{display:block;margin-top:7px;font-size:12px;color:var(--faint);font-weight:600}
+#plannerChat .chatChoices{flex-wrap:wrap;padding-bottom:0;gap:6px}
+#plannerChat .chatChoices button{border-radius:24px;color:var(--accent);padding:7px 10px}
+#plannerChat form input{margin:0;flex:1}
+#plannerChat form button{min-height:42px}
+#plannerChat .privacy{padding:0 16px 14px;color:var(--faint);font-size:12px}
+@media(max-width:530px){#plannerChat{width:100%;height:100dvh;margin:0;border-radius:0}}
+@media(max-height:540px){#plannerChat .chatChoices,#plannerChat .privacy{display:none}}
+@media print{#plannerChat[open],#askPlanner,#navSwitch{display:none!important}}

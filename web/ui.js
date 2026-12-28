@@ -1,5 +1,6 @@
 ;(()=>{
  const ar={
+ 'Ask planner':'اسأل المخطط','Student or profile':'الطالب أو الملف','Clear':'مسح','Send':'إرسال','Ask about a course or plan':'اسأل عن مقرر أو خطة','Local lookup only. Closing clears this chat.':'بحث محلي فقط. تُمسح المحادثة عند الإغلاق.',
  'Review next student':'مراجعة الطالب التالي','Approvals':'الموافقات','Recovery planner':'خطة التعافي الأكاديمي','Why this plan?':'لماذا هذه الخطة؟','Course demand':'الطلب على المقررات','Semester rollover':'الانتقال للفصل التالي','Recycle bin':'سلة المحذوفات','Advising report':'تقرير الإرشاد الأكاديمي','Balanced':'متوازن','Graduation priority':'أولوية التخرج','Academic recovery':'التعافي الأكاديمي','Maximum credits':'أقصى عدد ساعات','Semester history':'سجل الفصول الدراسية',
  'Overview':'نظرة عامة','Course planning':'تخطيط المقررات','Timetable':'الجدول','Academic progress':'التقدم الأكاديمي','Documents':'المستندات','Semester overview':'ملخص الفصل','Previous':'السابق','Selected courses':'المقررات المختارة','Campus days':'أيام الحضور','Adjust courses':'تعديل المقررات','GPA simulator':'محاكاة المعدل','Private advisor notes':'ملاحظات المرشد الخاصة','View timetable':'عرض الجدول','Check backup':'فحص النسخة الاحتياطية','Encrypted backup':'نسخة احتياطية مشفرة','Verify record':'مراجعة البيانات','Update from PDF':'تحديث من ملف PDF','Advising form':'نموذج الإرشاد','Advising package':'ملف الإرشاد الكامل','Timetables ZIP':'جداول مضغوطة','Packages ZIP':'ملفات الإرشاد مضغوطة','Finalize selected':'اعتماد المحدد','Edit course map':'تعديل خريطة المقررات','Publish map':'نشر الخريطة','Add to map':'إضافة للخريطة','New credits':'الساعات','New title':'اسم المقرر','New code':'كود المقرر','Prerequisite':'المتطلب السابق','Remove':'إزالة','Discard':'تجاهل','Graduation risk':'خطر تأخر التخرج','Underloaded':'عبء دراسي منخفض','Review unused credits':'مراجعة الساعات المتاحة','Downloads':'التنزيلات','Expected semester GPA':'المعدل الفصلي المتوقع','Target CGPA':'المعدل التراكمي المستهدف','New graded hours':'الساعات الجديدة','GPA-bearing hours':'الساعات المحتسبة في المعدل',
 
@@ -17,7 +18,7 @@
  function translate(root){
   if(root.nodeType===3){
    const el=root.parentElement
-   if(!el||el.closest('script,style,svg,textarea,#appearance,#paper,#announcement,.person,.dashLine>div:first-child>b,option:not([value])'))return
+   if(!el||el.closest('script,style,svg,textarea,.chatLog,#appearance,#paper,#announcement,.person,.dashLine>div:first-child>b,option:not([value])'))return
    let orig=originals.get(root)
    if(!orig||orig.translated!==root.data)orig={text:root.data}
    const value=orig.text.trim()

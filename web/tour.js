@@ -1,6 +1,7 @@
 const advisorTour=(()=>{
  const steps=[
   ['#plannerTab','Welcome to BUC Planner','This is where you plan a student’s semester. Follow the highlighted buttons to learn the steps. You can skip the tour and replay it from How to use.'],
+  ['#askPlanner','Ask about your plans','Choose a student or the whole profile. Ask about warnings, a timetable, course eligibility or how to use a feature. The menu beside BUC Planner collapses the navigation.'],
   ['#defaultsBtn','Set your group once','Open Upload defaults and enter your name, preferred semester group and retake group. The planner uses these preferences for new uploads.'],
   ['#addBtn','Add your first student','Enter the student’s details or upload a statement PDF. Check the CGPA, level, passed courses and retakes before choosing Save and plan.'],
   ['#gen','Choose a planning mode','Try Balanced, Maximum credits, Graduation priority or Academic recovery. Review the selected courses under Overview → Why this plan?'],
@@ -45,13 +46,15 @@ const advisorTour=(()=>{
  function end(){
   if(marker)try{localStorage.setItem(marker,'done')}catch{}
   panel.close()
+  plannerNavigationUI.restore()
   window.scrollTo(0,0)
-  document.querySelector('#plannerTab').focus({preventScroll:true})
+  document.querySelector(document.body.classList.contains('navClosed')?'#navSwitch':'#plannerTab').focus({preventScroll:true})
  }
  function start(auto=false){
   if(panel.open||!account)return
   marker='bucTour1:'+account.user
   if(auto)try{if(localStorage.getItem(marker))return}catch{}
+  plannerNavigationUI.expandForTour()
   showGuide(false)
   panel.showModal()
   show(0)

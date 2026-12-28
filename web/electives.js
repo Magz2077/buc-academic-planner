@@ -151,3 +151,45 @@ function slotEditor(d='EEC'){
   publishElectives(config,'Publish '+form.querySelector('#totalSlots').textContent+' for all advisors?',form.querySelector('.primary'))
  }
 }
+
+// Catalog entries are alternatives for a slot, never extra degree requirements.
+function mapElectives(d,pool,student=null){
+ return codes.filter(k=>{
+  const c=courseAt(k)
+  return poolFor(d,k)===pool&&(!settings.electives?.[k]?.retired||student?.pass.includes(k)||student?.plan?.includes(codes.indexOf(k)))
+ })
+}
+function electiveMapList(d,pool,student=null){
+ const ar=document.documentElement.lang==='ar',tr=(en,arabic)=>ar?arabic:en
+ const keys=mapElectives(d,pool,student)
+ if(!keys.length)return '<p>'+tr('No electives listed for this category.','لا توجد مقررات اختيارية في هذه الفئة.')+'</p>'
+ const passed=student&&passedSet(student)
+ return '<div class="electiveMapList">'+keys.map(k=>{
+  const i=codes.indexOf(k),c=courses[i],item=settings.electives?.[k],options=choices[d][i]
+  const delivery=item?.retired?tr('Removed','محذوف'):options.some(v=>v.online)?tr('Online LMS','عبر منصة التعلم'):options.length?tr('On campus','داخل الجامعة'):tr('Unavailable this semester','غير متاح هذا الفصل')
+  const status=!student?'':passed.has(k)?'Passed':student.plan?.includes(i)?'Planned':student.f.includes(k)?'Failed':''
+  const req=requiredCodes(k),r=extended(k)
+  const details=[c[7]+' '+tr('CH','ساعة'),delivery]
+  if(item?.terms?.length&&item.terms.length<10)details.push(tr('Terms ','الفصول ')+item.terms.join(', '))
+  if(req.length)details.push(tr('Requires ','يتطلب ')+req.join(' + '))
+  if(r.any?.length)details.push(tr('One of ','أحد المقررات ')+r.any.join(' / '))
+  if(r.co?.length)details.push(tr('Corequisites ','متطلبات متزامنة ')+r.co.join(', '))
+  return '<div class="electiveChoice"><div><b>'+esc(k)+'</b>'+(status?'<span class="node '+status+'">'+status+'</span>':'')+'</div><strong>'+esc(c[1])+'</strong><small>'+esc(details.join(' · '))+'</small></div>'
+ }).join('')+'</div>'
+}
+function electiveMapCatalog(d,student=null,focus='',rows=maps[d]){
+ const ar=document.documentElement.lang==='ar'
+ const slot=focus&&focus.length===2?slotPool(d,focus):''
+ const cards=Object.keys(electivePools).map(pool=>{
+  const keys=mapElectives(d,pool,student),terms=rows.flatMap((row,t)=>row.filter(k=>slotPool(d,k)===pool).map(()=>t+1))
+  if(!terms.length&&!keys.length)return ''
+  const label=ar?{U:'اختياري الجامعة',P3:'اختياري التخصص ٣٠٠',P4:'اختياري التخصص ٤٠٠'}[pool]:electivePools[pool]
+  return '<details class="electiveCategory" data-pool="'+pool+'" '+(slot===pool?'open':'')+'><summary>'+label+' · '+keys.length+(ar?' خيارات':keys.length===1?' option':' options')+'<small>'+terms.length+(ar?' خانات مطلوبة':terms.length===1?' required slot':' required slots')+(terms.length?' · '+terms.map(t=>'T'+t).join(', '):'')+'</small><span class="catalogPreview">'+keys.map(k=>esc(courseAt(k)[1])).join(' · ')+'</span></summary>'+electiveMapList(d,pool,student)+'</details>'
+ }).join('')
+ return '<section class="electiveCatalog"><b>'+(ar?'المقررات الاختيارية':'Elective courses')+'</b><small>'+esc(termName(currentCalendar))+' · '+(ar?'اختر فئة لعرض المقررات. كل خانة تتطلب مقررًا واحدًا.':'Open a category to see course names. Each slot requires one course.')+'</small>'+cards+'</section>'
+}
+function electiveSlotPreview(d,key,student=null){
+ const keys=mapElectives(d,slotPool(d,key),student)
+ const names=keys.map(k=>courseAt(k)[1])
+ return esc(names.slice(0,2).join(' · ')+(names.length>2?' +'+(names.length-2):''))
+}

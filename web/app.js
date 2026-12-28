@@ -73,9 +73,11 @@ function courseMap(d=s?.d||'EEC'){
  let total=0
  let body=maps[d].map((row,j)=>{
  let rows=row.map(k=>mapRow(k,d)),ch=rows.reduce((n,r)=>n+r[2],0);total+=ch
- return '<details open><summary>Term '+(j+1)+' · '+season(j+1)+' · '+ch+' CH</summary>'+rows.map(([k,title,h,req])=>'<div class=maprow><b>'+k+'</b><div>'+title+(req?'<small>Requires '+req+'</small>':'')+'</div><b>'+h+' CH</b></div>').join('')+'</details>'
+ return '<details open><summary>Term '+(j+1)+' · '+season(j+1)+' · '+ch+' CH</summary>'+rows.map(([k,title,h,req],index)=>row[index].length===2?
+  '<details class="electiveTerm"><summary>'+esc(title)+' · '+k+' · '+h+' CH<small>'+electiveSlotPreview(d,row[index])+'</small></summary>'+electiveMapList(d,slotPool(d,row[index]))+'</details>':
+  '<div class=maprow><b>'+k+'</b><div>'+title+(req?'<small>Requires '+req+'</small>':'')+'</div><b>'+h+' CH</b></div>').join('')+'</details>'
  }).join('')
- modal('Course map · 2022','<div class="row foot">'+['EEC','CES'].map(k=>'<button class="'+(k===d?'primary':'')+'" onclick="courseMap(\''+k+'\')">'+k+'</button>').join('')+'<b class=end>'+total+' CH</b></div><p class=entrynote>BUC Engineering · May 2022 · PDF pages '+(d==='EEC'?'108–111':'94–97')+'. Term 10 uses the semester table because the diagram shows 15 CH. Elective slots indicate when to take an elective. ‘Requires’ follows the semester tables, with Project I required before Project II per the course map. Actual offerings depend on the timetable.</p>'+body)
+ modal('Course map · 2022','<div class="row foot">'+['EEC','CES'].map(k=>'<button class="'+(k===d?'primary':'')+'" onclick="courseMap(\''+k+'\')">'+k+'</button>').join('')+'<b class=end>'+total+' CH</b></div><p class=entrynote>BUC Engineering · May 2022 · PDF pages '+(d==='EEC'?'108–111':'94–97')+'. Term 10 uses the semester table because the diagram shows 15 CH. Elective slots indicate when to take an elective. ‘Requires’ follows the semester tables, with Project I required before Project II per the course map. Actual offerings depend on the timetable.</p>'+electiveMapCatalog(d)+body)
  dlg.scrollTop=0
 }
 function courseHistory(d,a){

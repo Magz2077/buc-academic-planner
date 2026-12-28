@@ -35,3 +35,17 @@
  .electiveUI fieldset{grid-template-columns:repeat(3,1fr)}
 }
 @media print{#dashboardMore,#dashboardOptions{display:none!important}}
+.electiveCatalog{margin:14px 0;padding:12px;background:var(--soft);border-radius:12px;color:var(--text)}
+.electiveCatalog small,.electiveChoice small{display:block;color:var(--faint);font-size:12px;line-height:1.5;margin:4px 0}
+.electiveCatalog .electiveCategory,.electiveTerm{border:1px solid var(--line);border-radius:9px;margin:7px 0;background:var(--surface);overflow:hidden}
+.electiveCategory summary,.electiveTerm summary{cursor:pointer;font-size:14px;color:var(--accent);padding:10px 12px;line-height:1.4}
+.electiveCategory summary small{display:inline;margin-inline-start:10px;font-weight:400}
+.electiveMapList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));padding:8px;gap:8px}
+.electiveChoice{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:12px;line-height:1.4;overflow-wrap:anywhere;font-size:14px;color:var(--text)}
+.electiveChoice>div{display:flex;align-items:center;justify-content:space-between;color:var(--accent);font-size:12px;gap:6px;margin-bottom:4px}
+.electiveChoice .node{padding:3px 7px}
+.electiveTerm summary small,.node.electiveSlot small{display:block;margin-top:5px;font-weight:400;line-height:1.4}
+.electiveTerm summary small{color:var(--faint)}
+.node.electiveSlot{border:1px dashed var(--accent)}
+.catalogPreview{display:block;color:var(--text);font-size:13px;font-weight:400;margin-top:4px;overflow-wrap:anywhere}
+.electiveCategory[open] .catalogPreview{display:none}

@@ -380,3 +380,18 @@ vm.runInContext(`
  assert.match(academicIssue(codes.indexOf('HUMx13'),[],stu26),/filled/)
 `,browser)
 console.log('Version 26 numeric chat, student matching, rollover, finalization, elective rules, availability and retirement passed')
+
+vm.runInContext(`
+const mapBefore261=JSON.stringify([maps,data])
+assert.match(electiveMapCatalog('EEC'),/RF Circuit Design/)
+assert.doesNotMatch(electiveMapCatalog('EEC'),/Big Data Analytics/)
+assert.match(electiveMapCatalog('CES'),/Big Data Analytics/)
+assert.match(electiveMapCatalog('CES'),/Communication and Presentation Skills/)
+assert.doesNotMatch(electiveMapCatalog('CES'),/RF Circuit Design/)
+assert.match(electiveMapList('CES','U'),/Online LMS/)
+assert.doesNotMatch(electiveMapList('EEC','U'),/HUM801/)
+assert.match(electiveMapList('EEC','U',{...stu26,pass:['HUM801']}),/HUM801/)
+assert.match(electiveMapCatalog('CES',null,'P1'),/data-pool="P3" open/)
+assert.equal(JSON.stringify([maps,data]),mapBefore261)
+`,browser)
+console.log('Elective catalog, department filtering, slot links and historical results passed')

@@ -14,11 +14,11 @@ function missingParts27(a,solution){
 function reasons27(a,exceptions){
  const room=cap28(a)-sum(a.plan||[])
  return [room>0&&room+' CH unused',room<0&&'Above recovery workload',exceptions.length&&exceptions.length+' outside group',
-  a.f?.length&&retakeNote28(a),a.affected?.length&&'Schedule changed',a.rollover&&'Semester review',
+  a.f?.some(k=>!a.plan.includes(codes.indexOf(k)))&&retakeNote28(a),a.affected?.length&&'Schedule changed',a.rollover&&'Semester review',
   planApproval(a)&&planApproval(a)!=='Approved'&&'Overload '+planApproval(a)].filter(Boolean)
 }
 function queue27(a,error,exceptions){
- if(error)return 'attention'
+ if(error||a.f?.some(k=>!a.plan?.includes(codes.indexOf(k)))&&a.stage!=='Reviewed'&&a.stage!=='Finalized')return 'attention'
  if(stageOf(a)==='Finalized'&&!finalProblem(a))return 'complete'
  return finalProblem(a)||sum(a.plan)>cap28(a)||stageOf(a)!=='Reviewed'&&reasons27(a,exceptions).length?'decision':'clearPlan'
 }
@@ -65,7 +65,7 @@ function finalize27(mode){
  const a=s,c=checks27(a)
  const rows=c.checks.map(([name,error])=>'<div class="check27 '+(error?'danger':'')+'"><b>'+(error?'× ':'✓ ')+esc(name)+'</b>'+ (error?'<small>'+esc(error)+'</small>':'')+'</div>').join('')
  const notes=c.notes.length?'<p class=notice>'+esc(c.notes.join(' · '))+'</p>':''
- const exceptions=c.exceptions.map(r=>'<p><b>'+esc(courses[r.i][1])+'</b> · '+esc(assigned[r.i].page)+reasonsHTML(r)+'</p>').join('')
+ const exceptions=warnings29(a)+c.exceptions.map(r=>'<p><b>'+esc(courses[r.i][1])+'</b> · '+esc(assigned[r.i].page)+reasonsHTML(r)+'</p>').join('')
  const btn={stay:'Finalize',next:'Finalize &amp; next',print:'Finalize, print &amp; next'}[mode]
  modal('Final checks','<div class=batch><b>'+esc(a.name+' · '+a.id)+'</b>'+rows+notes+exceptions+
  (c.notes.length?'<label><input type=checkbox id=ack27> I reviewed the exceptions and course load.</label>':'')+
@@ -101,13 +101,13 @@ function batchResults27(list,skipped=[],kept=[]){
  const section=Object.entries(groups).map(([key,items])=>'<details '+(items.length&&key!=='complete'&&key!=='clearPlan'?'open':'')+'><summary>'+queues27[key]+' · '+items.length+'</summary>'+items.map(({a,note})=>'<div class=item><span>'+esc(a.name+' · '+a.id+' · '+sum(a.plan||[])+' CH')+'<small>'+esc(note)+'</small></span><button onclick="choose('+data.indexOf(a)+')">Open</button></div>').join('')+'</details>').join('')
  const rows=Object.values(groups).flat()
  reviewIDs25=rows.map(r=>r.a.id)
- modal('Batch results','<div class=batch><p>'+list.length+(list.length===1?' student':' students')+' · '+rows.filter(r=>r.a.plan?.length).length+' with courses · '+skipped.length+(skipped.length===1?' statement':' statements')+' skipped</p>'+skipped.map(([file,why])=>'<p class=notice>'+esc(file+' · '+why)+'</p>').join('')+section+'<div class="row bottom"><button onclick="batchHome()">Batch plans</button><button onclick="bulkReview()">Finalize selected</button><button onclick="exportSetup()">Combined PDF</button><button class=primary onclick="reviewNext(true)">Review next student</button></div></div>')
+ modal('Batch results','<div class=batch><p>'+list.length+(list.length===1?' student':' students')+' · '+rows.filter(r=>r.a.plan?.length).length+' with courses · '+skipped.length+(skipped.length===1?' statement':' statements')+' skipped</p>'+skipped.map(([file,why])=>'<p class=notice>'+esc(file+' · '+why)+'</p>').join('')+section+'<div class="row bottom"><button onclick="quickReview29(chosen())">Quick review</button><button onclick="batchHome()">Batch plans</button><button onclick="bulkReview()">Finalize selected</button><button onclick="exportSetup()">Combined PDF</button><button class=primary onclick="reviewNext(true)">Review next student</button></div></div>')
  dlg.scrollTop=0
 }
 function autoPlan27(){
  if(!s)return entry()
  if(!editable())return
- const draft={...s,variant:null,mode:s.mode||'balanced',preferences:s.preferences||{mode:'group',days:[],early:false}}
+ const draft={...s,variant:null,mode:s.mode||'balanced',preferences:s.preferences||defaultPrefs29()}
  draft.plan=asStudent(draft,best)
  if(!draft.plan.length||s.plan.some(i=>s.pins?.[i]&&!draft.plan.includes(i))||validatePlan(draft))return alert('No eligible plan found. Check locked courses and excluded groups. Your plan was kept.')
  asStudent(draft,optimize)

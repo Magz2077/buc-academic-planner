@@ -36,7 +36,7 @@ const browser=vm.createContext({
  dlg:{showModal(){},close(){},querySelectorAll(){return []}},window:{addEventListener(){}},
  Image:class{},PDFLib:{},account:{records:[{name:'Sample',id:'A',level:2,g:3,d:'EEC',home:'1 EEC B1',f:[]}],name:'Advisor',user:'user1'},saveRecords:()=>true
 })
-vm.runInContext(['groups','locations','calendar','statements','warnings','app','print','batch','desk27','efficiency28','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
+vm.runInContext(['groups','locations','calendar','statements','warnings','app','print','batch','desk27','efficiency28','appointment29','review29','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
 loadTermPlans();assert.equal(stageOf(s),"Not planned");s.plan=best();render()
 const pinned=s.plan.find(i=>partKey(assigned[i],true)),key17=partKey(assigned[pinned],true)
 s.pins={[pinned]:[key17,'']}
@@ -268,8 +268,8 @@ assert.equal(queue27({...a25,stage:'Reviewed'},'',[]),'clearPlan')
 const repeat27=demo24('EEC',2.39,['BAS011'])
 repeat27.plan=asStudent(repeat27,best)
 assert.equal(sum(repeat27.plan),14)
-assert.equal(dashboardState(repeat27,0,new Map()).queue,'decision')
-assert.match(decision27(repeat27),/Retake/)
+assert.equal(dashboardState(repeat27,0,new Map()).queue,'clearPlan')
+assert.equal(decision27(repeat27),'')
 const math27=codes.indexOf('BAS011')
 const clash27={...repeat27,pins:{[math27]:['Freshmen A1|362L','']}}
 assert.equal(asStudent(clash27,()=>solve(clash27.plan)),null)
@@ -290,6 +290,38 @@ assert.equal(cap28(recovery28),12)
 const drafts28=options28(recovery28)
 assert.equal(drafts28.length,3)
 for(const d of drafts28){assert(d&&sum(d.plan)<=12);assert.equal(validatePlan(d),'')}
+const pair29=demo24('EEC',2.39,['BAS011','BAS021'])
+pair29.plan=asStudent(pair29,best)
+const stable29=snapshot(pair29)
+const retakes29=generate29(pair29,'balanced'),corePlan29=generate29(pair29,'core29')
+assert.equal(retakes29.plan.filter(i=>isRetake(pair29,i)).length,2)
+assert(corePlan29.plan.some(i=>isRetake(pair29,i)))
+assert(corePlan29.plan.filter(i=>core29(pair29).includes(i)).length>=retakes29.plan.filter(i=>core29(pair29).includes(i)).length)
+for(const option of [retakes29,corePlan29,...alternateWeeks29(pair29)]){
+ assert.equal(validatePlan(option),'')
+ assert(sum(option.plan)<=14)
+}
+assert.equal(snapshot(pair29),stable29)
+const held29={...pair29,held29:[math27]}
+assert(generate29(held29,'core29').plan.includes(math27))
+assert.equal(removal29(held29,math27),null)
+assert.equal(dashboardState(omitted28,0,new Map()).queue,'attention')
+const changed29={groups:{'1 EEC B1':{ELC151:['002L']},'1 EEC B2':{ELC121:['011B']}},rooms:{'1 EEC B1|ELC151|002L':'H 1','1 EEC B2|ELC121|011B':'H 1'}}
+assert.equal(roomConflicts29(changed29).size,2)
+changed29.groups['1 EEC B2']={ELC151:['002L']}
+changed29.rooms['1 EEC B2|ELC151|002L']='H 1'
+assert.equal(roomConflicts29(changed29).size,0)
+const example29=demo24('EEC',2.4)
+example29.plan=asStudent(example29,best)
+const movement29=structuredClone(currentCalendar)
+movement29.rooms['1 EEC B1|ELC151|022B']='Other room'
+const roomStudent29={meetings:[['1 EEC B1','ELC151','022B']]}
+assert(roomChanges29(roomStudent29,movement29).includes('ELC151'))
+const before29=structuredClone(settings)
+const walk29=asStudent(example29,()=>solve(s.plan))
+assert(walk29)
+for(const i of example29.plan)for(const t of walk29[i].times)assert(!walk29[i].online)
+assert.equal(JSON.stringify(before29),JSON.stringify(settings))
 assert.equal((levels28(2).match(/<option/g)||[]).length,6)
 assert(finalProblem({...a25,rollover:true}))
 assert.equal(planApproval({...a25,g:3.1}),'Pending')
@@ -307,6 +339,7 @@ assert(ruleProblem('ELC141',{...a25,hours:35}))
 assert(ruleProblem('ELC141',{...a25,pass:['BAS022']}))
 assert(asStudent(a25,()=>bundled(codes.indexOf('ELC141'),[])).includes(codes.indexOf('ELC151')))
 `,browser)
+console.log('Version 29 retake tradeoffs, course holds, alternative weeks and room conflict checks passed')
 console.log('Version 25 LMS exclusions, recovery workload locks, approvals, schedule impact, alternative prerequisites and corequisites passed')
 
 // Exercise the local assistant through its form, without remote services.

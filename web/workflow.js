@@ -65,12 +65,13 @@ function restorePlan(j){
 }
 function preferencesView(){
  const p=s.preferences||{}
- modal('Preferences & locks','<form class=batch id=planningPrefs><label>First priority<select name=mode>'+Object.entries({group:'Preferred groups',days:'Fewest campus days',gaps:'Fewest gaps'}).map(([v,n])=>'<option value="'+v+'" '+(v===p.mode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p>Avoid days</p><div class=row>'+calDays.map((d,i)=>'<label><input name=day type=checkbox value="'+i+'" '+(p.days?.includes(i)?'checked':'')+'>'+d+'</label>').join('')+'</div><label><input type=checkbox name=early '+(p.early?'checked':'')+'>Avoid 8:30 lectures</label><p>Avoidance comes first, then your priority. Preferences are best effort. Locked courses keep their meetings.</p>'+s.plan.map(i=>'<label class=item><input type=checkbox name=lock value="'+i+'" '+(s.pins[i]?'checked':'')+'>'+esc(courses[i][1])+' · '+esc(assigned[i].page)+'</label>').join('')+'<button class=primary>Apply preferences</button></form>')
+ modal('Preferences & locks','<form class=batch id=planningPrefs><label>First priority<select name=mode>'+Object.entries({group:'Preferred groups',days:'Fewest campus days',gaps:'Fewest gaps'}).map(([v,n])=>'<option value="'+v+'" '+(v===p.mode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p>Avoid days</p><div class=row>'+calDays.map((d,i)=>'<label><input name=day type=checkbox value="'+i+'" '+(p.days?.includes(i)?'checked':'')+'>'+d+'</label>').join('')+'</div><label><input type=checkbox name=early '+(p.early?'checked':'')+'>Avoid 8:30 lectures</label><p>These time preferences become defaults for new students in this browser. Avoidance comes first, then your priority. Preferences are best effort. Locked courses keep their meetings.</p>'+s.plan.map(i=>'<label class=item><input type=checkbox name=lock value="'+i+'" '+(s.pins[i]?'checked':'')+'>'+esc(courses[i][1])+' · '+esc(assigned[i].page)+'</label>').join('')+'<button class=primary>Apply preferences</button></form>')
  planningPrefs.onsubmit=e=>{
   e.preventDefault();if(!editable())return
   const f=new FormData(e.target)
   s.preferences={mode:f.get('mode'),days:f.getAll('day').map(Number),early:f.has('early')}
-  s.pins=Object.fromEntries(f.getAll('lock').map(i=>[i,[partKey(assigned[i],true),partKey(assigned[i],false)]]))
+  rememberPrefs29(s.preferences)
+  s.pins=Object.fromEntries(f.getAll('lock').map(i=>[i,s.pins?.[i]||[partKey(assigned[i],true),partKey(assigned[i],false)]]))
   delete s.variant;optimize();dlg.close();render()
  }
 }

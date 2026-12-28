@@ -5,6 +5,7 @@ const advisorTour=(()=>{
   ['#defaultsBtn','Set your group once','Open Upload defaults and enter your name, preferred semester group and retake group. The planner uses these preferences for new uploads.'],
   ['#addBtn','Add your first student','Enter the student’s details or upload a statement PDF. Check the CGPA, level, passed courses and retakes before choosing Save and plan.'],
   ['#gen','Auto plan a student','Auto plan keeps your workload, exclusions and locks. Use Compare options to see tradeoffs before applying changes. Review the selected courses under Overview → Why this plan?'],
+  ['#plannerTab','Plan with the student','Use Plan together for three trial schedules. Keep important courses, compare the weeks, then apply the option you agree on.'],
   ['#plannerTab','Review the timetable','Select a meeting in Course planning to adjust groups, lock or replace it. LMS electives count toward credits and stay outside the campus grid.'],
   ['#plannerTab','Record decisions','Eligible students can select 21 CH. Submit requests through the university. Record decisions and approval references in Overview → Approvals before finalizing an overload.'],
   ['#dashboardTab','Review your students','Filter Students by level, then review Needs attention or Needs decision on Dashboard. Review next student opens an unfinished plan. Course demand counts plans in this profile.'],

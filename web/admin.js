@@ -140,6 +140,7 @@ const publisher=(()=>{
    if(id!==active){const cmp=document.createElement('button');cmp.textContent='Compare';cmp.onclick=()=>compareSchedules(c);row.prepend(cmp)}
    area.querySelector('#adminVersions').append(row)
   })
+  area.querySelector('.heading').insertAdjacentHTML('beforeend','<button onclick="campus29()">Campus routes</button>')
   if(commit)area.querySelector('#publishStatus').textContent='Saved to GitHub · '+commit.slice(0,7)+'. Advisors can reload once GitHub Pages finishes deploying.'
   term.textContent=termName(current)
  }

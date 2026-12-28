@@ -27,9 +27,10 @@ function audit(c){
    used.set(k,code)
   }
  }
+ for(const warning of roomConflicts29(c).values())for(const msg of warning)warnings.add(msg)
  const keys=cal=>new Set(timeRows(cal.groups).map(r=>[r.group,r.code,rowRoom(r,cal),timesText([''+r.day+r.start+r.len+r.type])].join(' · ')))
  const before=keys(currentCalendar),after=keys(c)
- const affected=data.map(a=>[a,impact(a,c)]).filter(x=>x[1].length)
+ const affected=data.map(a=>[a,[...new Set([...impact(a,c),...roomChanges29(a,c)])]]).filter(x=>x[1].length)
  const added=[...after].filter(k=>!before.has(k)),removed=[...before].filter(k=>!after.has(k))
  return {added,removed,affected,warnings:[...warnings],errors:[...errors],label:added.length+' added · '+removed.length+' removed · '+affected.length+' affected plans in this profile · '+warnings.size+' warnings'}
 }
@@ -40,7 +41,7 @@ function auditConfirm(c){
 }
 function compareSchedules(c){
  const r=audit(c)
- modal('Compare schedules','<div class=batch><b>Active → '+esc(c.name||termName(c))+'</b><p>'+r.label+'</p>'+Object.entries({'Affected in this profile':r.affected.map(([a,v])=>a.name+' · '+v.join(', ')),Errors:r.errors,Warnings:r.warnings,Added:r.added,Removed:r.removed}).map(([label,list])=>'<details><summary>'+label+' · '+list.length+'</summary>'+list.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>').join('')+'</div>')
+ modal('Compare schedules','<div class=batch><b>Active → '+esc(c.name||termName(c))+'</b><p>'+r.label+'</p>'+scheduleDiff29(c)+Object.entries({'Affected in this profile':r.affected.map(([a,v])=>a.name+' · '+v.join(', ')),Errors:r.errors,Warnings:r.warnings,Added:r.added,Removed:r.removed}).map(([label,list])=>'<details><summary>'+label+' · '+list.length+'</summary>'+list.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>').join('')+'</div>')
 }
 function checkRules(a){
  const revision=settings.revision||""

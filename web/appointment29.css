@@ -1,0 +1,39 @@
+dialog:has(#visit29),dialog:has(#quick29){width:min(96vw,1450px);max-width:96vw}
+#visit29 .nav29,.foot29,#quick29 .bottom{display:flex;flex-wrap:wrap;gap:7px;align-items:center;background:var(--surface);padding:10px 0;z-index:4}
+#visit29 .nav29{position:sticky;top:-24px}
+.foot29{position:sticky;bottom:-24px}
+.foot29 small{flex:1;min-width:160px}
+.nav29 button[aria-pressed=true]{background:#00786e;color:white}
+.columns29,.person29 section{display:grid;grid-template-columns:minmax(290px,30%) minmax(0,1fr);gap:15px;align-items:start}
+.columns29.compared29{grid-template-columns:repeat(2,minmax(0,1fr))}
+.left29{max-height:62vh;overflow:auto}
+.course29,.person29 summary{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:10px;font-size:14px}
+.course29 button{padding:6px;font-size:12px;flex-shrink:0}
+.course29.on29{background:#0085740d;border-inline-start:3px solid #008574}
+.week29{overflow:auto;background:white;border-radius:10px}
+.week29 svg{display:block;width:100%;min-width:620px}
+.right29,.columns29 section{min-width:0}
+.person29 summary{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.3fr;cursor:pointer}
+.person29[open] summary{border-inline-start:4px solid #008574}
+.person29 section{padding:12px}
+.person29 section p{font-size:14px;margin:7px 0}
+.person29 label{margin-block:14px}
+.warning29{border-inline-start:4px solid #d28a18;background:#d28a1812;padding:6px 12px}
+.warning29 summary{padding:6px;cursor:pointer}
+.warning29 small{display:block;padding-block:4px}
+.drop29{display:grid;place-items:center;z-index:5;font-size:11px;overflow:hidden;text-align:center;background:#d0f5ef;color:#04443e;border:2px dashed #087a69;border-radius:6px}
+.studentMeeting[draggable=true]{cursor:grab}
+@media(max-width:860px){
+ .columns29,.person29 section,.columns29.compared29{grid-template-columns:1fr}
+ .left29{max-height:34vh}
+ .person29 summary{grid-template-columns:1fr 1fr}
+ .person29 summary b{grid-column:1/-1}
+ #visit29 button,#quick29 button{font-size:12px;padding:7px}
+ .nav29{position:static!important}
+ .foot29{bottom:0}
+}
+#visit29 .keep29{display:flex;align-items:center;gap:5px;margin:4px 0 0;font-size:12px}
+#visit29 .keep29 input,#quick29 input[type=checkbox]{width:auto;accent-color:#00786e}
+#build29{width:100%;margin-bottom:8px}
+#quick29 .person29 section label{display:flex;align-items:center;gap:8px}
+@media(max-width:860px){#visit29 .foot29{position:static}.week29 svg{min-width:580px}}

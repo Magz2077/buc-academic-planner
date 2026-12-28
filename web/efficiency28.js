@@ -182,7 +182,7 @@ function mount28(left,right,bar){
  tools.className='tools28 row'
  tools.innerHTML='<span class=progress28>'+progressLine28(list)+'</span>'+
  '<small>'+esc(modes25[s.mode||'balanced'])+' · '+cap28(s)+' CH</small>'+
- (locked?'':'<button class=primary onclick="compare28()">Compare options</button><button onclick="undo28()" '+(!s.versions?.length?'disabled':'')+'>Undo</button>'+
+ (locked?'':'<button class=primary onclick="appointment29()">Plan together</button><button onclick="compare28()">Compare options</button><button onclick="undo28()" '+(!s.versions?.length?'disabled':'')+'>Undo</button>'+
  (s.excluded?.length?'<button onclick="exclusions28()">Exclusions · '+s.excluded.length+'</button>':''))+
  '<button id=focus28 onclick="focus28(!document.body.classList.contains(\'focus28\'))">'+(document.body.classList.contains('focus28')?'Exit focus':'Focus')+'</button>'
  bar.after(tools)
@@ -191,6 +191,7 @@ function mount28(left,right,bar){
  controls.className='switch28'
  controls.innerHTML='<button onclick="mobile28(\'courses\')">Courses</button><button onclick="mobile28(\'week\')">Week</button>'
  app.querySelector('.tabLayout').before(controls)
+ mount29(left,right)
 }
 window.addEventListener('keydown',event=>{
  if(event.defaultPrevented||event.repeat||dlg.open||!s||document.querySelector('main').hidden||document.getElementById('plannerContent').hidden)return

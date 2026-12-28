@@ -114,7 +114,7 @@ function generate25(){
 function search25(){
  const mode=s.mode||'balanced',cap=Math.min(s.searchCap28??Infinity,mode==='recovery'?Math.min(limit(),s.recoveryLoad||policy.low):limit())
  let fixed=[]
- for(const i of s.plan||[])if(s.pins?.[i]&&!fixed.includes(i)){const r=addBundle(i,fixed);if(r.why||sum(r.next)>cap)return [];fixed=r.next}
+ for(const i of s.plan||[])if((s.pins?.[i]||s.keep29?.includes(i))&&!fixed.includes(i)){const r=addBundle(i,fixed);if(r.why||sum(r.next)>cap)return [];fixed=r.next}
  const list=available().filter(i=>!s.excluded?.includes(codes[i])&&!fixed.includes(i)&&opts(i).length&&!academicIssue(i,fixed)).sort(priority)
  const scores=new Map(list.map(i=>[i,unlockCount(codes[i])*100+Math.max(0,20-(termOf(i)||99))]))
  let visits=0,leaders=[],rank=null
@@ -124,7 +124,7 @@ function search25(){
   const key=p.slice().sort((x,y)=>x-y).join(',')
   if(!seen.has(key)){
    seen.add(key)
-   const value=mode==='maximum'?[h,failed,core]:mode==='graduation'?[failed]:mode==='recovery'?[failed,weight,h]:[failed,core,h]
+   const value=mode==='core29'?[Number(failed>0||fixed.some(i=>isRetake(s,i))),core,failed,h]:mode==='maximum'?[h,failed,core]:mode==='graduation'?[failed]:mode==='recovery'?[failed,weight,h]:[failed,core,h]
    const diff=rank?value.findIndex((v,i)=>v!==rank[i]):0
    if(!rank||diff>=0&&value[diff]>rank[diff]){rank=value;leaders=[]}
    if(diff<0||rank===value){
@@ -139,7 +139,7 @@ function search25(){
    const b=addBundle(i,p)
    if(!b.why&&!b.next.slice(p.length).some(j=>s.excluded?.includes(codes[j]))){
     const added=b.next.slice(p.length)
-    walk(n+1,b.next,sum(b.next),failed+added.filter(j=>isRetake(s,j)).length,core+added.filter(j=>termOf(j)).length,weight+added.reduce((v,j)=>v+(scores.get(j)||0),0))
+    walk(n+1,b.next,sum(b.next),failed+added.filter(j=>isRetake(s,j)).length,core+added.filter(j=>termOf(j)&&!isRetake(s,j)).length,weight+added.reduce((v,j)=>v+(scores.get(j)||0),0))
    }
   }
   walk(n+1,p,h,failed,core,weight)

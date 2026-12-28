@@ -58,7 +58,7 @@ function bulkReview(){
   const modified=Date.now()
   if(!await saveRecords(data.map(a=>ok.includes(a)?{...a,stage:'Finalized',modified}:a)))return alert('Save failed. Plans remain unlocked.')
   for(const a of ok)Object.assign(a,{stage:'Finalized',modified})
-  render();batchHome()
+  render();if(!document.getElementById('overview').hidden)openDashboard();batchHome()
  }
 }
 function backupInfo(){

@@ -235,7 +235,7 @@ t=termOf(i)
 if(on)for(const a of meetings(i)){
  const kind=a.type==='Tutorial'?'Section':a.type
  agenda[a.day].push({start:a.start,html:'<div role=button tabindex=0 data-meeting="'+i+'" style="'+color+'"><time>'+periods[a.start]+' – '+periods[a.start+a.len]+'</time><div><b>'+esc(name)+'</b><small>'+kind+' · '+esc(a.source.page)+' · '+esc(roomLabel(a.room))+'</small></div></div>'})
- grid+='<div class="event studentMeeting" role="button" tabindex="0" data-meeting="'+i+'" title="'+esc(name+' · '+kind+' · '+a.source.page+' · '+roomLabel(a.room))+'" style="'+color+';grid-row:'+(a.day+2)+';grid-column:'+(a.start+2)+' / span '+a.len+'"><b>'+esc(name)+'</b><span>'+kind+'</span><strong>'+esc(a.source.page)+'</strong><span class="roomLabel">'+esc(roomLabel(a.room))+'</span></div>'
+ grid+='<div class="event studentMeeting" data-time="'+a.day+a.start+a.len+(a.type==='Lecture'?'L':a.type==='Tutorial'?'T':'B')+'" role="button" tabindex="0" data-meeting="'+i+'" title="'+esc(name+' · '+kind+' · '+a.source.page+' · '+roomLabel(a.room))+'" style="'+color+';grid-row:'+(a.day+2)+';grid-column:'+(a.start+2)+' / span '+a.len+'"><b>'+esc(name)+'</b><span>'+kind+'</span><strong>'+esc(a.source.page)+'</strong><span class="roomLabel">'+esc(roomLabel(a.room))+'</span></div>'
 }
 buckets[repeat?0:why==='Passed'?14:kind==='Elective'?11:kind==='Specialization'?12:t||13].push('<label class=course data-course="'+i+'" data-reason="'+esc(why)+'" style="'+color+'"><input type=checkbox '+(on?'checked':'')+(why||s.stage==='Finalized'||s.pins?.[i]?' disabled':'')+' onchange="toggle('+i+')"><span class=stripe></span><div><b>'+name+'</b><small>'+code+' · '+ch+' CH'+(t?' · Term '+t:'')+'</small>'+(notes[code]&&why!=='Passed'?'<small style="color:#975011">'+notes[code]+'</small>':'')+(why&&why!=='Passed'?'<small style="color:#975011">'+why+'</small>':'')+'</div><span class="end muted">'+(on?(assigned[i].split?'Lec '+assigned[i].lec.label+'<br>'+assigned[i].practical.times.filter(t=>!t.endsWith('L')).map(t=>t.endsWith('T')?'Sec':'Lab').filter((x,j,v)=>v.indexOf(x)===j).join('/')+' '+assigned[i].practical.label:group(i)):opts(i).length&&why!=='Passed'?opts(i).length+(opts(i).length===1?' option':' options'):'')+'</span></label>')
 }
@@ -311,6 +311,7 @@ if(!id||!name||data.some(b=>b!==old&&(!editing||b!==s)&&b.id===id)){err.textCont
 let other=v('extra').split(/[,\s]+/).filter(Boolean).map(k=>k.toUpperCase())
 if(other.some(k=>!/^\w{3,12}$/.test(k)||codes.some(c=>c.toUpperCase()===k))){err.textContent='Use the term lists for known courses. Enter other codes without spaces.';return}
 let b={...(editing?a:{}),modified:Date.now(),stage:"",advisorNote:a.advisorNote,ruleVersion:settings.revision||"",versions:a.versions,preferences:a.preferences,attempts:a.attempts||{},history:a.history||[],scheduleID:activeID,termPlans:editing?s.termPlans:undefined,id,name,ta:v('ta'),home:v('home'),retake:v('retake'),d:v('d'),hours:+v('hours'),level:+v('level'),g:+v('g'),f:[...codes.filter(k=>v(k)==='Failed'),...new Set(other)],pass:codes.filter(k=>v(k)==='Passed'),request:0}
+if(!editing)b.preferences??=defaultPrefs29()
 if(editing){
  b.request=a.request
  if(a.d!==b.d){b.excluded=[];b.pins={};b.variant=null;b.plan=[];b.permissions=[];b.overload=null}
@@ -319,6 +320,7 @@ if(editing){
 }
 if(old)return replaceRecord(old,b,original,batchIndex)
 if((!editing&&reviewIndex===null)||(editing&&a.d!==b.d))b.plan=asStudent(b,best)
+if(!editing&&reviewIndex===null&&b.preferences)asStudent(b,optimize)
 if(original)pendingPDF.set(b,original)
 if(editing&&a.pdfKey)b.pdfKey=a.pdfKey
 if(reviewIndex!==null){queue[reviewIndex]={...queue[reviewIndex],a:b,checked:true,warning:'Reviewed'};reviewBatch();return}

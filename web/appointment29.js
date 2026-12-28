@@ -129,7 +129,7 @@ function appointment29(reset=false){
   const missing=a.f.filter(k=>!selected.includes(codes.indexOf(k)))
   const alerts=missing.length?'<p class=notice>Retakes left out · '+esc(missing.join(', '))+'</p>':''
   const html='<div class="row nav29">'+nav+'<button id=side29>Compare</button><button id=reset29>Reset options</button></div><div class=columns29><section class=left29><button id=build29>Refill around kept courses</button>'+group('Retakes',failed)+group('Current term core',core)+group('Earlier core courses',prior)+group('Other selected',rest)+group('Other courses',more,false)+'</section><section class=right29><button id=weeks29>Same courses · Other times</button>'+alerts+changes29(person,a)+warnings29(a)+week29(a)+'</section></div><div class="row foot29"><small>Only Apply to draft changes the saved plan. Options stay in this tab.</small><button id=undo29 '+(!v.undo[v.slot].length?'disabled':'')+'>Undo trial</button><button class=primary id=apply29 '+(!selected.length?'disabled':'')+'>Apply to draft</button></div>'
-  if(!panel())modal('Plan together · '+esc(person.name)+' · '+cap28(a)+' CH limit','<div id=visit29></div>')
+  if(!dlg.open||!panel())modal('Plan together · '+esc(person.name)+' · '+cap28(a)+' CH limit','<div id=visit29></div>')
   panel().innerHTML=html
   const root=panel()
   for(const el of root.querySelectorAll('[data-keep]'))el.onchange=()=>{

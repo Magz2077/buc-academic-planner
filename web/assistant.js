@@ -25,7 +25,30 @@ const plannerNavigationUI=(()=>{
  const name=a=>a.name+' · '+a.id
  const title=k=>k+(courseAt(k)?' · '+courseAt(k)[1]:'')
  const active=()=>scope.value===''?null:data[Number(scope.value)]
+ let useArabic=false
+ const phrases={
+ 'Dashboard':'لوحة المتابعة','How to use':'دليل الاستخدام','Course map':'خريطة المقررات','Advising rules':'قواعد الإرشاد',
+ 'No matching student ID. Choose a student from this profile.':'رقم الطالب غير موجود. اختر الطالب من القائمة.',
+ 'No matching course code in the catalog.':'رمز المقرر غير موجود في الدليل.',
+ 'More than one student matches. Select one from the list or enter a unique ID.':'يوجد أكثر من طالب مطابق. اختر طالبًا من القائمة أو اكتب الرقم الجامعي.',
+ 'Choose a student above or enter a full student name or ID.':'اختر طالبًا أو اكتب اسمه بالكامل أو رقمه الجامعي.',
+ 'No planned courses.':'لا توجد مقررات في الخطة.','No campus meetings on this day.':'لا توجد محاضرات أو تمارين أو معامل في الجامعة في هذا اليوم.',
+ 'No direct time conflicts.':'لا يوجد تعارض مباشر في المواعيد.','No failed courses recorded.':'لا توجد مقررات رسب فيها الطالب.',
+ 'In the current plan':'ضمن الخطة الحالية','Already passed or equivalent':'اجتاز المقرر أو ما يعادله','Can be added to the current plan':'يمكن إضافته إلى الخطة الحالية',
+ 'Credit limit exceeded':'تجاوز الحد الأقصى للساعات','No conflict-free group':'لا توجد مجموعة دون تعارض','Review CGPAs':'راجع المعدلات التراكمية',
+ 'No additional courses fit this plan and selected limit.':'لا توجد مقررات إضافية تناسب الخطة والحد الحالي للساعات.',
+ 'eligible to request':'مؤهل لتقديم طلب','Eligible to request':'مؤهل لتقديم طلب','No overload in current plan':'لا يوجد حمل زائد في الخطة الحالية',
+ 'No verified offering for this selection.':'لا يوجد طرح مؤكد لهذا الاختيار.','LMS outside campus hours':'على منصة التعلم خارج ساعات الجامعة',
+ 'Passed':'ناجح','Failed':'راسب','Draft':'مسودة','Finalized':'نهائية','Reviewed':'تمت المراجعة','Not planned':'بلا خطة','Planned':'مخطط','Remaining':'متبقي','Blocked':'غير متاح',
+ 'Required passes':'متطلبات سابقة','Eligible terms':'الفصول المتاحة','Term':'الفصل','Semester':'الفصل الدراسي','Level':'المستوى','CGPA':'المعدل التراكمي','GPA':'المعدل','CH':'ساعة معتمدة',
+ 'warnings':'إنذارات','warning':'إنذار','Lecture':'محاضرة','Tutorial':'تمارين','Lab':'معمل','Sat':'السبت','Sun':'الأحد','Mon':'الاثنين','Tue':'الثلاثاء','Wed':'الأربعاء','Thu':'الخميس',
+ 'passed CH':'ساعة مجتازة','Preferred group':'المجموعة المفضلة','Retake group':'مجموعة الإعادة','Advisor':'المرشد','Estimated finish':'التخرج المتوقع','Spring':'الربيع','Fall':'الخريف','Summer':'الصيف',
+ 'Online LMS':'عبر منصة التعلم','On campus':'داخل الجامعة','Unavailable this semester':'غير متاح هذا الفصل','None listed':'لا يوجد','missing CGPA histories':'سجلات معدل غير مكتملة','selected limit':'حد الساعات المختار'
+ }
+ const arabicPattern=new RegExp('(?<![a-zA-Z])('+Object.keys(phrases).sort((a,b)=>b.length-a.length).map(x=>x.replaceAll('.', '\\.')).join('|')+')(?![a-zA-Z])','g')
+ function localize(t){return useArabic?String(t).replace(arabicPattern,k=>phrases[k]):t}
  const say=(body,source='',question=false)=>{
+  if(!question){body=localize(body);source=localize(source)}
   const bubble=document.createElement('div')
   bubble.dir='auto'
   bubble.textContent=body
@@ -49,6 +72,7 @@ const plannerNavigationUI=(()=>{
   }
  }
  function welcome(){
+  useArabic=document.documentElement.lang==="ar"
   log.replaceChildren()
   const a=active(),ar=document.documentElement.lang==='ar'
   say(ar?'اسأل عن الخطة أو الجدول أو اختر طالبًا من القائمة.':'Ask about a student, course, group or how to use the planner.',a?name(a):termName(currentCalendar))
@@ -69,7 +93,12 @@ const plannerNavigationUI=(()=>{
  function ask(query){
   if(!query.trim())return
   field.value='';say(query,'',true)
-  try{answer(clean(query))}catch(err){
+  useArabic=document.documentElement.lang==='ar'||/[\u0600-\u06ff]/.test(query)
+  try{
+   const raw=query.normalize('NFKC').replace(/[٠-٩]/g,n=>'٠١٢٣٤٥٦٧٨٩'.indexOf(n)).replace(/[٫,](?=\d)/g,'.')
+    .replace(/>=|≥/g,' at least ').replace(/<=|≤/g,' at most ').replace(/>/g,' above ').replace(/</g,' below ').replace(/==?|≡/g,' exactly ')
+   answer(clean(raw),raw)
+  }catch(err){
    console.error('Planner lookup failed',err.name)
    say('Unable to verify this answer. Check the student record and the active schedule.')
   }
@@ -105,28 +134,45 @@ const plannerNavigationUI=(()=>{
   const r=groupReport(a)
   return r.rows.filter(x=>!onlyConflicts||x.conflict).map(x=>title(codes[x.i])+' · preferred '+x.target+'\n'+x.parts.map(p=>p.page+' · '+p.notes.join(' · ')).join('\n')).join('\n')||r.status||'No direct time conflicts.'
  }
- function answer(q){
-  const termLabel=termName(currentCalendar),arabic=/[\u0600-\u06ff]/.test(q)
+ function answer(q,raw){
+  const termLabel=termName(currentCalendar),arabic=useArabic
   const locale=(en,ar)=>arabic?ar:en
   const has=pattern=>pattern.test(q)
   const words=q.replace(/\b([a-z]{3}) (x?\d{2,3})\b/g,(raw,prefix,num)=>codes.some(k=>clean(k).startsWith(prefix))?prefix+num:raw)
   const course=codes.find(k=>contains(words,clean(k)))||codes.filter(k=>clean(courseAt(k)[1]).length>=5&&contains(q,clean(courseAt(k)[1]))).sort((a,b)=>courseAt(b)[1].length-courseAt(a)[1].length)[0]
-  const group=Object.keys(currentCalendar.groups).sort((a,b)=>b.length-a.length).find(g=>contains(q,clean(g))||contains(q,clean(g).replace(/^(\d) /,'$1')))
+  const group=Object.keys(timetable).sort((a,b)=>b.length-a.length).find(g=>contains(q,clean(g))||contains(q,clean(g).replace(/^(\d) /,'$1')))
   const ids=data.filter(a=>contains(q,clean(a.id))&&(clean(a.id).length>=3||q===clean(a.id)||contains(q,'id '+clean(a.id))))
   const matches=ids.length?ids:data.filter(a=>contains(q,clean(a.name)))
   if(matches.length>1){scope.value='';return say('More than one student matches. Select one from the list or enter a unique ID.')}
   if(matches.length)scope.value=String(data.indexOf(matches[0]))
   const a=active(),i=codes.indexOf(course)
   if(matches.length&&q===clean(a.id))q='summary'
-  const everyone=!matches.length&&has(/\b(who|students|roster|everyone|whole profile|student count|how many students|dashboard|all plans)\b|مين|الطلاب|الطلبة|عدد الطلاب/)
+  const everyone=!matches.length&&has(/\b(who|students|roster|everyone|whole profile|student count|how many students|dashboard|all plans)\b|مين|الطلاب|الطلبة|عدد الطلاب|طلاب|طلبة/)
   const warnings=has(/warn|انذار/),failed=has(/fail|retake|راسب|سقط|اعادة/),clashes=has(/conflict|overlap|تعارض/),outside=has(/outside|deviation|خارج/),overload=has(/overload|21 (ch|credits?|hours?)|approval|موافقة|21 ساعة/),progress=has(/graduat|progress|remaining|تخرج|متبقي/)
   const day=['saturday سبت السبت','sunday احد الاحد','monday اثنين الاثنين الاتنين','tuesday الثلاثاء التلات','wednesday الاربعاء الاربع','thursday الخميس','friday الجمعة'].findIndex(d=>d.split(' ').some(w=>contains(q,w)))
   const schedule=day!==-1||has(/time|schedule|when|lecture|section|lab\b|جدول|موعد|معاد|محاضر|سكشن|معمل|امتي/)
   const limitQuery=has(/credit limit|hours allowed|how many (credit hours|credits|ch|hours) can|maximum|limits|الساعات المسموحة|الحد الاقصي/)
   const missingID=has(/\b(?:student|id|demo|طالب) \d+\b/)||has(/\b\d{5,}\b/)
   if(!matches.length&&missingID){scope.value='';return say('No matching student ID. Choose a student from this profile.')}
+  // Only known self-references and lookup words may use the selected student implicitly.
+  if(!matches.length&&!everyone&&!missingID&&!group){
+   const rest=q.replace(course?clean(courseAt(course)[1]):'','').replace(/\b[a-z]{3} *x?\d{2,3}\b/g,'')
+   const personal=/gpa|grade|warn|schedule|timetable|student|plan|courses?|fail|credit|hours|group|retake|المعدل|معدل|جدول|طالب|انذار|مواد|خطة|درجات/.test(rest)
+   const direct=/named |student name |اسم الطالب /.test(rest)
+   const help=/^(how (do|to)|where|كيف|ازاي)|guide|backup|upload|export|rules|policy|limits|طباعة|استعادة/.test(rest)
+   const known='ما هو هل للطالب طالب حالي حاليا جدولك اجتاز اشوف علي المسجلة المقررات المسموح بيها رسب فتح مادة what is s the show give tell me his her my current this that selected active a an for of i he she can has have does student course courses completed passed failed retakes plan summary gpa cgpa grade grades record credits credit hours limit ch status remaining unused advisor group groups preferred outside conflicts schedule timetable when how many warnings warning semester progress graduation days day on monday tuesday wednesday thursday friday saturday sunday eligible available additional subjects take add need request overload approval to please who are at dashboard program department and level class classes lecture lectures lab labs section sections time today university electives elective online specialization which why blocked can see list view in all help display details data about now get info information your tell where do you check academic warning count with total more than each show prerequisites شروط متطلبات مقرر مادة ما هو كم عدد الطالب الطالبات جدول يوم الاحد الاثنين الاتنين الثلاثاء التلات الاربعاء الاربع الخميس الجمعة السبت الجامعي المعدل معدل التراكمي انذارات انذار عنده هل لديه اعرض لي للطالب له درجات ساعات الساعات المسموحة خطة مواد الطالب المتبقية علي متي راسب جروب مسموح عندي ملخص بيانات مقررات متاحة مختار الحالي انا ممكن ايه محاضرات النهاردة'.split(' ')
+   if(!help&&(direct||personal&&rest.split(' ').some(w=>w&&!known.includes(w)&&!/^\d+$/.test(w)))){
+    scope.value=''
+    return say(locale('I could not identify the student or question. Select a student or enter their full name or ID.','لم أتمكن من تحديد الطالب أو السؤال. اختر الطالب أو اكتب الاسم بالكامل أو الرقم الجامعي.'))
+   }
+  }
   if(!course&&!group&&!matches.length&&/\b[a-z]{3}x?\d{2,3}\b/.test(words))return say('No matching course code in the catalog.')
   if(!matches.length&&has(/\b(?:id|student number) [a-z0-9]+/)&&!has(/^(how|where)/)){scope.value='';return say('No matching student ID. Choose a student from this profile.')}
+  if(!course&&!group&&!matches.length&&arabic&&has(/كيف|ازاي|اين/)){
+   if(has(/اختياري/))return say('لاختيار مقرر افتح تخطيط المقررات ثم المقررات الاختيارية الجامعية أو التخصصية. لإضافة مقرر جديد افتح لوحة المسؤول ثم إدارة المقررات الاختيارية.')
+   if(has(/نسخ|استعاد/))return say('من لوحة المرشد اختر نسخة احتياطية مشفرة. لاستعادة الملف اختر استعادة نسخة احتياطية وأدخل كلمة المرور الأصلية.')
+   if(has(/21/))return say('اختر حد ٢١ ساعة إذا كان الطالب مؤهلًا. قدّم الطلب في نظام الجامعة وسجّل القرار والمرجع في الموافقات قبل الاعتماد.')
+  }
   if(!course&&!group&&!matches.length&&has(/^(how (do|to|can i (upload|add|print|save|export|restore|request|change))|where (can|do|is)|ازاي|كيف)|backup|recycle|upload|download|export|print|sidebar|طباعة|استعادة/)&&guide(q))return
   if(!matches.length&&!course&&!group&&has(/^(hi|hello|help|مرحبا|اهلا|السلام عليكم)$/))return say(locale('Ask for a student summary, a group timetable, ELC141 prerequisites, or a guide topic. Use a full name or ID to select a student.','اسأل عن خطة طالب أو جدول مجموعة أو متطلبات مقرر. اكتب اسم الطالب بالكامل أو رقمه.'))
   if(group&&!course&&everyone){
@@ -134,7 +180,7 @@ const plannerNavigationUI=(()=>{
    return say([list.length+' students with preferred group '+group,...list.map(name)].join('\n'),'Dashboard')
   }
   if(group&&!course){
-   const rows=Object.entries(currentCalendar.groups[group]).map(([k,t])=>title(k)+'\n'+(group==='Online Courses'?'LMS · outside campus hours':timesText(t)))
+   const rows=Object.entries(timetable[group]).map(([k,t])=>title(k)+'\n'+(group==='Online Courses'?'LMS · outside campus hours':timesText(t)))
    return say(rows.join('\n\n')||'No scheduled courses.',termLabel+' · '+group)
   }
   if(course){
@@ -154,10 +200,16 @@ const plannerNavigationUI=(()=>{
    }
    if(schedule||group||has(/groups|offered|available|جروب/)){
     if(!group&&a?.plan?.includes(i)&&!has(/all groups|offered|available|كل الجروبات/))return say(timetableFor(a,i,day),name(a)+' · '+termLabel)
-    const rows=Object.entries(currentCalendar.groups).filter(([g,list])=>(!group||g===group)&&list[course]?.length).map(([g,list])=>g==='Online Courses'?'LMS · outside campus hours':g+' · '+timesText(list[course]))
+    const rows=Object.entries(timetable).filter(([g,list])=>(!group||g===group)&&list[course]).map(([g,list])=>g==='Online Courses'?'LMS · outside campus hours':g+' · '+timesText(list[course]))
     return say(rows.join('\n')||'No verified offering for this selection.',source+' · '+termLabel)
    }
    const details=[source+' · '+c[7]+' CH']
+   if(electivePool(course)){
+    const item=settings.electives?.[course]
+    details.push(electivePools[electivePool(course)]+' · '+(c[9]||'EEC + CES'))
+    if(item?.terms)details.push('Eligible terms · '+item.terms.join(', '))
+    details.push(item?.retired?'Removed elective':timetable['Online Courses']?.[course]?'Online LMS':Object.values(timetable).some(v=>v[course]?.length)?'On campus':'Unavailable this semester')
+   }
    for(const d of ['EEC','CES'])if(termFor(i,d))details.push(d+' · Term '+termFor(i,d))
    const req=requiredCodes(course)
    details.push((arabic?'المتطلبات السابقة':'Required passes')+' · '+(req.map(title).join(', ')||'None listed'))
@@ -175,24 +227,42 @@ const plannerNavigationUI=(()=>{
   }
   if(everyone){
    let rows=data,describe=x=>planLabel(x)
-   const above=has(/above|over |higher than|greater than|at least|اعلي|اكبر/),below=has(/low|below|under|less than|اقل/)
-   const threshold=q.match(/(?:below|under|less than|at most|above|over|higher than|greater than|at least|اقل من|اكبر من|اعلي من) (?:cgpa |gpa )?([0-4](?: \d{1,3})?)\b/)
+   const query=raw.toLowerCase().replace(/[أإآ]/g,'ا')
+    .replace(/greater than or equal to|more than or equal to|اكبر من او يساوي|علي الاقل/g,'at least')
+    .replace(/less than or equal to|اقل من او يساوي|علي الاكثر/g,'at most')
+    .replace(/(\d+(?:\.\d+)?)\s*(?:or more|or higher|فاكثر|او اكثر)/g,'at least $1')
+   const comparisons=[...query.matchAll(/(at least|at most|more than|greater than|above|higher than|over|below|under|less than|fewer than|equal to|exactly|اكبر من|اكتر من|اكثر من|اعلي من|اقل من|يساوي|بالضبط)\s*(?:c?gpa\s*)?(\d+(?:\.\d+)?)/g)]
+   let gpaTest,warningTest
+   for(const m of comparisons){
+    const [full,op,num]=m,n=Number(num)
+    const left=query.slice(0,m.index),right=query.slice(m.index+full.length)
+    const isWarning=/^\s*(warnings?|انذار)/.test(right)||/(warnings?|انذار(?:ات)?)\s*$/.test(left)||warnings&&!/gpa|معدل/.test(query)
+    const cmp=v=>op==='at least'?v>=n:op==='at most'?v<=n:/exactly|equal to|يساوي|بالضبط/.test(op)?v===n:/below|under|less|fewer|اقل/.test(op)?v<n:v>n
+    if(isWarning){
+     const prev=warningTest;warningTest=v=>v!==''&&(!prev||prev(v))&&cmp(v)
+    }else{
+     const prev=gpaTest;gpaTest=v=>(!prev||prev(v))&&cmp(v)
+    }
+   }
+   if(warnings&&!warningTest){
+    const count=query.match(/(?:^|\s)(\d+)\s*(?:warnings?|انذار)/)
+    if(count)warningTest=v=>v===Number(count[1])
+   }
+   if(!gpaTest&&has(/low (c?gpa|grade)/))gpaTest=v=>v<policy.threshold
    const dep=q.match(/\b(eec|ces)\b/)?.[0]?.toUpperCase(),level=q.match(/(?:level|المستوي) ([1-5])\b/)?.[1]
    if(has(/who (is|are) (my |the )?advisor/))return say(a?.ta||uploadPrefs.ta||'No advisor assigned.')
-   if(overload&&has(/eligible|qualif|can take|can request/)){rows=data.filter(x=>x.g>=policy.qualify);describe=x=>'CGPA '+x.g+' · eligible to request'}
-   else if(warnings){rows=data.filter(x=>warningCount(x)>0);describe=warningLabel}
+   if(overload&&has(/eligible|qualif|can take|can request|مؤهل|يقدر/)){rows=data.filter(x=>x.g>=policy.qualify);describe=x=>'CGPA '+x.g+' · eligible to request'}
+   else if(warnings){rows=data.filter(x=>warningTest?warningTest(warningCount(x)):warningCount(x)>0);describe=warningLabel}
    else if(failed){rows=data.filter(x=>x.f.length);describe=x=>x.f.join(', ')}
    else if(clashes||outside){rows=data.filter(x=>groupReport(x).rows.some(r=>outside||r.conflict));describe=x=>exceptions(x,!outside)}
    else if(overload){rows=data.filter(x=>has(/eligible|qualif/)?x.g>=policy.qualify:!!planApproval(x));describe=x=>planApproval(x)||'Eligible to request'}
-   else if(above||below||threshold){describe=x=>'CGPA '+x.g}
+   else if(gpaTest){describe=x=>'CGPA '+x.g}
    else if(has(/draft|reviewed|finalized|not planned/))rows=data.filter(x=>contains(q,clean(stageOf(x))))
    else if(has(/risk/)){rows=data.filter(x=>riskTags(x).length);describe=x=>riskTags(x).join(', ')}
    if(dep)rows=rows.filter(x=>x.d===dep)
    if(level)rows=rows.filter(x=>+x.level===+level)
-   if(threshold||has(/low (c?gpa|grade)/)){
-    const n=threshold?Number(threshold[1].replace(' ','.')):policy.threshold
-    rows=rows.filter(x=>has(/at least/)?x.g>=n:has(/at most/)?x.g<=n:above?x.g>n:x.g<n)
-   }
+   if(gpaTest)rows=rows.filter(x=>gpaTest(x.g))
+   if(warningTest)rows=rows.filter(x=>warningTest(warningCount(x)))
    const missing=warnings?data.filter(x=>(!dep||x.d===dep)&&(!level||+x.level===+level)&&warningCount(x)==='').length:0
    return say([rows.length+' / '+data.length+locale(' students',' طلاب'),...rows.map(x=>name(x)+' · '+describe(x)),...(missing?[missing+' missing CGPA histories']:[])].join('\n'),'Dashboard · '+termLabel)
   }
@@ -221,7 +291,7 @@ const plannerNavigationUI=(()=>{
    if(overload)return respond('CGPA '+a.g+' · '+(a.g>=policy.qualify?'Eligible to request '+policy.extra+' CH':'Standard limits apply')+'\n'+(planApproval(a)||'No overload in current plan'))
    if(matches.length||has(/summary|student|my plan|courses|credits|hours|status|gpa|group|advisor|plan$|ملخص|الطالب|المعدل|خطة|مواد|ساعات/))return respond([a.d+' · Level '+a.level+' · CGPA '+a.g+' · '+a.hours+' passed CH',planLabel(a)+' · '+sum(plan)+' / '+asStudent(a,limit)+' CH',warningLabel(a),a.ta&&'Advisor · '+a.ta,a.home&&'Preferred group · '+a.home,a.retake&&'Retake group · '+a.retake,...plan.map(j=>title(codes[j])+' · '+courses[j][7]+' CH')].filter(Boolean).join('\n'))
   }
-  if(has(/current term|current semester|active semester|الفصل الحالي/))return say(termLabel,Object.keys(currentCalendar.groups).length+' schedule groups')
+  if(has(/current term|current semester|active semester|الفصل الحالي/))return say(termLabel,Object.keys(timetable).length+' schedule groups')
   if(!a&&(warnings||failed||schedule||progress||has(/my plan|my courses|student summary/)))return say('Choose a student above or enter a full student name or ID.')
   if(!(has(/guide|how|where|what|calendar|password|help|rules|restore|settings|طباعة|مساعدة/) &&guide(q)))say(locale('I could not verify an answer. Try a course code, a full student name, a group like 1 EEC B1, or a guide topic.','جرب كود المقرر أو اسم الطالب بالكامل أو اسم المجموعة أو موضوع من الدليل.'))
  }

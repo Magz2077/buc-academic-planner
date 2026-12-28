@@ -4,8 +4,8 @@ const semesterView=(()=>{
  const numeric=(a,b)=>a.localeCompare(b,'en',{numeric:true})
  const titleOf=k=>review[k]?.split(' • ')[0]||courses[codes.indexOf(k)]?.[1]||'Course pending review'
  function layout(c,g){
-  if(g==="Online Courses")return {events:[],counts:calDays.map(()=>1),subjects:Object.keys(c.groups[g]),online:Object.keys(c.groups[g])}
-  const events=timeRows({[g]:c.groups[g]}).sort((a,b)=>a.day-b.day||a.start-b.start||b.len-a.len||numeric(a.code,b.code))
+  if(g==="Online Courses")return {events:[],counts:calDays.map(()=>1),subjects:Object.keys(effectiveGroups(c)[g]),online:Object.keys(effectiveGroups(c)[g])}
+  const events=timeRows({[g]:effectiveGroups(c)[g]}).sort((a,b)=>a.day-b.day||a.start-b.start||b.len-a.len||numeric(a.code,b.code))
   const days=calDays.map(()=>[])
   for(const e of events){
    const ends=days[e.day]
@@ -19,7 +19,7 @@ const semesterView=(()=>{
  function sheet(c,g,status,student){
   const {events,counts,subjects,online=[]}=student||layout(c,g)
   const total=counts.reduce((a,b)=>a+b,0),rh=Math.max(110,Math.floor(724/total))
-  const height=Math.max(990,204+rh*total+62)+(student?online.length*25:0)
+  const height=Math.max(990,204+rh*total+62,student?0:280+online.length*34)+(student?online.length*25:0)
   const ink='#142f42',muted='#465e70',teal='#00786e'
   let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 '+height+'" role="img" aria-label="'+esc(g+' weekly schedule')+'" font-family="Arial, sans-serif">'
   const rect=(x,y,w,h,fill,r=0)=>out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>'
@@ -112,7 +112,7 @@ const semesterView=(()=>{
  }
  const family=g=>g.startsWith('Freshmen')?'Freshmen':/^\d (CES|EEC) /.test(g)?g.slice(0,5):'Online & common'
  function viewer(host,c,initial,status='Active'){
-  const all=Object.keys(c.groups).sort(numeric)
+  const all=Object.keys(effectiveGroups(c)).sort(numeric)
   if(!all.length){host.textContent='No groups available.';return}
   let group=all.includes(initial)?initial:all[0],choices=all
   const options=arr=>arr.map(x=>'<option>'+esc(x)+'</option>').join('')

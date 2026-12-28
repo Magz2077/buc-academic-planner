@@ -1,0 +1,37 @@
+#dashboardMore{display:none}
+#dlg:has(.electiveUI){width:min(95vw,760px)}
+.electiveUI section{margin-block:12px}
+.electiveUI section .item{gap:8px;flex-wrap:wrap}
+.electiveUI section .item>span{flex:1 1 230px;overflow-wrap:anywhere}
+.electiveUI small,.electiveUI output{display:block;margin-top:5px;line-height:1.45}
+.electiveUI output{color:#b43a32}
+.night .electiveUI output{color:#ffaea7}
+.electiveUI fieldset{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:12px;gap:8px}
+.electiveUI fieldset label{margin:0;padding:8px;display:flex;gap:6px;align-items:center;cursor:pointer;background:var(--soft);border-radius:6px}
+.electiveUI fieldset input{display:inline;margin:0;width:auto;accent-color:#00786e}
+.electiveUI .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.electiveUI .slots label{margin:0}
+.electiveUI section[data-pool]{border:1px solid var(--line);border-radius:12px;padding:0 12px 14px}
+.electiveUI section[data-pool]>label{display:flex;align-items:center;justify-content:space-between;font-weight:650}
+.electiveUI section[data-pool]>label input{width:88px}
+@media(max-width:720px){
+ #dashboardMore{display:flex;width:100%;justify-content:space-between;margin-block:8px}
+ #dashboardMore::after{content:'−'}
+ #dashboardMore[aria-expanded=false]::after{content:'+'}
+ #dashboardMore[aria-expanded=false]+#dashboardOptions{display:none}
+ #overview .heading{margin-block:10px;gap:5px}
+ #overview .heading>div:first-child{display:flex;align-items:center;flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;gap:4px}
+ #overview .heading small{flex-basis:100%;margin:0}
+ #overview h1{font-size:19px;margin:0}
+ #overview .heading button{padding:7px;font-size:12px}
+ #overview .completion{padding:8px 10px;margin:6px 0;flex-wrap:nowrap}
+ #overview .completion progress{flex:1;width:80px;min-width:0}
+ #overview .dashTools{padding:10px;gap:7px}
+ #overview .dashTools h2{margin:0;font-size:17px}
+ #overview .dashTools .row{gap:6px;width:100%;flex-wrap:wrap}
+ #overview #dashFind,#overview #dashPick{width:100%;min-width:0;font-size:16px;margin:0}
+ #overview .dashLine{padding:12px;gap:6px}
+ .electiveUI .fields{grid-template-columns:1fr}
+ .electiveUI fieldset{grid-template-columns:repeat(3,1fr)}
+}
+@media print{#dashboardMore,#dashboardOptions{display:none!important}}

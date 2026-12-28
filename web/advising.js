@@ -60,13 +60,14 @@ function gpaDialog(){
 function bulkReview(){
  const list=chosen().filter(a=>stageOf(a)!=='Finalized')
  if(!list.length)return alert('Select unfinished plans first.')
- const results=list.map(a=>[a,finalProblem(a)|| (a.affected?.length?'Review changed requirements or timetable':'')])
+ const results=list.map(a=>[a,finalProblem(a)])
  const ok=results.filter(x=>!x[1]).map(x=>x[0])
  modal('Finalize selected plans','<div class=batch><p>Check the plans below. Only valid plans will be locked. University registration is separate.</p>'+results.map(([a,why])=>'<div class=item><span>'+esc(a.name+' · '+a.id)+'<small>'+esc(a.plan?.map(i=>codes[i]).join(', '))+'</small></span><b>'+esc(why||sum(a.plan)+' CH · Ready')+'</b></div>').join('')+'<div class=row><button onclick="batchHome()">Back</button><button id=doFinalize class=primary '+(!ok.length?'disabled':'')+'>Finalize '+ok.length+' plans</button></div></div>')
  doFinalize.onclick=async e=>{
   e.target.disabled=true
-  if(!await saveRecords(data.map(a=>ok.includes(a)?{...a,stage:'Finalized'}:a)))return alert('Save failed. Plans remain unlocked.')
-  for(const a of ok)a.stage='Finalized'
+  const modified=Date.now()
+  if(!await saveRecords(data.map(a=>ok.includes(a)?{...a,stage:'Finalized',modified}:a)))return alert('Save failed. Plans remain unlocked.')
+  for(const a of ok)Object.assign(a,{stage:'Finalized',modified})
   render();batchHome()
  }
 }

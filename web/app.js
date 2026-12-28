@@ -66,7 +66,7 @@ for(let d in maps)maps[d]=maps[d].map(row=>row.split(' '))
 const termFor=(i,d)=>maps[d].findIndex(row=>row.includes(codes[i]))+1
 const season=t=>t%2?'Fall':'Spring'
 function mapRow(k,d){
- if(k.length===2)return [k[0]==='U'?'HUMxxx':'ELC'+(Number(k[1])<=(d==='CES'?1:3)?'3xx':'4xx'),(k[0]==='U'?'University':'Program')+' elective '+k[1],k[0]==='U'?2:3,'']
+ if(k.length===2)return [k[0]==='U'?'HUMxxx':'ELC'+(slotCategory(d,k)==='P3'?'3xx':'4xx'),(k[0]==='U'?'University':'Program')+' elective '+k[1],k[0]==='U'?2:3,'']
  let c=courses[codes.indexOf(k)];return [k,c[1],c[7],c[2]]
 }
 function courseMap(d=s?.d||'EEC'){
@@ -103,7 +103,7 @@ for(let dep in choices)for(let [i,c] of courses.entries()){
  for(let [page,v] of Object.entries(timetable)){
   let times=v[c[0]]
   if(!times||(/^\d/.test(page)&&!page.includes(dep)))continue
-  if(c[0]==='ELC369'&&page==='3 CES B'&&times.length===1)continue
+  if(page!=='Online Courses'&&c[0]==='ELC369'&&page==='3 CES B'&&times.length===1)continue
   if(c[0]==='BASx61'&&times.length===1)continue
   let label=page.replace(/^\d (CES|EEC) |^Freshmen | Courses$/g,'')
   if(page==='Online Courses')opts.push({page,label:'LMS',online:true,times:[],mask:0n})
@@ -227,6 +227,7 @@ for(let r=0;r<7;r++)for(let k=0;k<9;k++){
 }
 let buckets=Array.from({length:15},()=>[])
 for(let i of available()){
+if(settings.electives?.[codes[i]]?.retired&&!s.pass.includes(codes[i])&&!s.f.includes(codes[i]))continue
 let [code,name,req,,,ink,bg,ch,t,,kind]=courses[i],on=p.includes(i),why=on?'':reason(i,p),color='--ink:#'+ink+';--bg:#'+bg,repeat=s.f.includes(code)
 t=termOf(i)
 if(on)for(const a of meetings(i)){
@@ -340,7 +341,7 @@ if(/^Passed Hours$/i.test(t))a.hours=next
 if(/^CGPA$/i.test(t)&&next&&Number.isFinite(+next))a.g=+next
 if(/Section Name/i.test(t))a.d=/electronics|electrical/i.test(t)?'EEC':/computer/i.test(t)?'CES':''
 if(/Level Name/i.test(t))a.level=['','first','second','third','fourth','fifth'].findIndex(k=>k&&t.toLowerCase().includes(k))>0?['','first','second','third','fourth','fifth'].findIndex(k=>k&&t.toLowerCase().includes(k)):''
-if(!/^[a-z]{3}[x0-9]\d\d$/i.test(t))continue
+if(!/^[a-z]{3}[x0-9]\d\d$/i.test(t)&&!codes.some(c=>c.toUpperCase()===t.toUpperCase()))continue
 let k=codes.find(c=>c.toLowerCase()===t.toLowerCase())||t
 let grade=rows.find(([u,v,z])=>Math.abs(v-y)<3&&u-x>125&&u-x<175&&/^(?:[ABCDF][+-]?|P|W|I|FA)$/i.test(z))?.[2]?.toUpperCase()
 if(/^F/.test(grade))a.attempts[k]=(a.attempts[k]||0)+1

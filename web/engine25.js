@@ -54,7 +54,7 @@ function planApproval(a){
 function approvalKey(a){return JSON.stringify([activeID,a.g,(a.plan||[]).map(i=>[codes[i],courses[i][7]]),settings.revision])}
 function finalProblem(a){
  const status=planApproval(a)
- return validatePlan(a)||(a.rollover?"Review semester details first":"")||(status&&status!=='Approved'?'Overload '+status.toLowerCase()+' · record university approval':'')
+ return validatePlan(a)||(a.affected?.length?"Review changes and mark the plan reviewed first":"")||(a.rollover?"Review semester details first":"")||(status&&status!=='Approved'?'Overload '+status.toLowerCase()+' · record university approval':'')
 }
 function planLabel(a){return [stageOf(a),planApproval(a)&&'Overload '+planApproval(a)].filter(Boolean).join(' · ')}
 function cycle25(extra,catalog=settings.catalog||{}){

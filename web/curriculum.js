@@ -10,6 +10,12 @@ function loadCurriculum(){
   catalogDefaults.push({hours:x.hours,requires:x.req||''})
  }
  for(const d of Object.keys(maps))maps[d]=(settings.curriculum?.maps?.[d]||baseMaps[d]).map(row=>row.slice())
+ for(const [k,item] of Object.entries(settings.electives||{})){
+  const c=courseAt(k)
+  if(!c)continue
+  c[1]=item.title;c[9]=item.d;c[10]=item.pool==='U'?'Elective':'Specialization'
+ }
+ timetable=effectiveGroups(currentCalendar)
  configureAcademics()
  refreshChoices()
 }
@@ -22,13 +28,17 @@ function requiredProjectHours(d){
 function poolFor(d,k){
  const c=courseAt(k)
  if(!c||c[9]&&c[9]!==d||termFor(codes.indexOf(k),d))return ''
- return c[10]==='Elective'?'U':c[10]==='Specialization'?'P'+k[3]:''
+ return electivePool(k)
 }
-function slotPool(d,k){return k.length!==2?'':k[0]==='U'?'U':'P'+mapRow(k,d)[0][3]}
+function slotPool(d,k){return k.length===2?slotCategory(d,k):''}
 function academicIssue(i,p,a=s){
  const c=courses[i],k=c[0],d=a.d,term=termFor(i,d),now=termNow(a)
  if(passedSet(a).has(k))return 'Passed'
  if(c[9]&&c[9]!==d)return 'Different department'
+ const item=settings.electives?.[k]
+ if(item?.retired)return 'Removed elective'
+ if(item?.offers?.[activeID]==='off')return 'Unavailable this semester'
+ if(item?.terms&&!item.terms.includes(now))return 'Eligible terms · '+item.terms.join(', ')
  const why=ruleProblem(k,a);if(why)return why
  if(isProject(k)&&+a.hours<requiredProjectHours(d))return 'Project requires '+requiredProjectHours(d)+' passed CH'
  if(term>now)return 'Available from term '+term
@@ -68,8 +78,8 @@ function mapEditor(d='EEC',reset=true){
  const options=arr=>arr.map(([k,n])=>'<option value="'+esc(k)+'">'+esc(k+' · '+n)+'</option>').join('')
  const terms=rows.map((_,t)=>[t+1,season(t+1)])
  const existing=courses.slice(0,defaultCount).filter(c=>(!c[9]||c[9]===d)&&!['Elective','Specialization'].includes(c[10])).map(c=>[c[0],c[1]])
- const pool=[...existing,...extra.filter(x=>x.d===d).map(x=>[x.code,x.title]),...baseMaps[d].flat().filter(k=>k.length===2).map(k=>info(k).map((v,i)=>i?v:k))].filter(([k])=>!rows.flat().includes(k))
- modal('Edit course map','<div class="batch mapEdit"><div class=row>'+['EEC','CES'].map(k=>'<button data-dep="'+k+'" class="'+(k===d?'primary':'')+'">'+k+'</button>').join('')+'<b>'+d+' · '+total+' CH</b></div><p>Edit the public requirements. Removing a course preserves transcripts and archived plans. Add meeting times separately in Schedules.</p>'+(d==='CES'&&rows[7].includes('ELC352')&&rows[7].includes('ELC363')&&courseAt('ELC352')[2]==='ELC363'?'<p class=notice>2022 map exception · Both courses appear in term 8. ELC352 still requires a prior pass in ELC363. Verify the intended sequence.</p>':'')+'<form id=mapAdd><div class=fields><label>Term<select name=term>'+options(terms)+'</select></label><label>Course<select name=existing><option value="">Create new course</option>'+options(pool)+'</select></label><label>New code<input name=code placeholder="ELC123" maxlength=12></label><label>New title<input name=title maxlength=100></label><label>New credits<input type=number min=1 max=12 name=hours value=3></label><label>Prerequisite<select name=req><option value="">None</option>'+options([...existing,...extra.filter(x=>x.d===d).map(x=>[x.code,x.title])])+'</select></label></div><button>Add to map</button></form><output class=danger></output>'+rows.map((row,t)=>'<details><summary>Term '+(t+1)+' · '+row.length+' courses · '+row.reduce((v,k)=>v+info(k)[2],0)+' CH</summary>'+row.map(k=>'<div class=item><span>'+esc(k+' · '+info(k)[1])+' · '+info(k)[2]+' CH</span><select aria-label="Move '+k+'" data-move="'+k+'">'+options(terms)+'</select><button data-remove="'+k+'">Remove</button></div>').join('')+'</details>').join('')+'<div class="row bottom"><button onclick="dlg.close()">Discard</button><button id=publishMap class=primary>Publish map</button></div></div>')
+ const pool=[...existing,...extra.filter(x=>!x.elective&&x.d===d).map(x=>[x.code,x.title]),...baseMaps[d].flat().filter(k=>k.length===2).map(k=>info(k).map((v,i)=>i?v:k))].filter(([k])=>!rows.flat().includes(k))
+ modal('Edit course map','<div class="batch mapEdit"><div class=row>'+['EEC','CES'].map(k=>'<button data-dep="'+k+'" class="'+(k===d?'primary':'')+'">'+k+'</button>').join('')+'<b>'+d+' · '+total+' CH</b></div><p>Edit the public requirements. Removing a course preserves transcripts and archived plans. Add meeting times separately in Schedules.</p>'+(d==='CES'&&rows[7].includes('ELC352')&&rows[7].includes('ELC363')&&courseAt('ELC352')[2]==='ELC363'?'<p class=notice>2022 map exception · Both courses appear in term 8. ELC352 still requires a prior pass in ELC363. Verify the intended sequence.</p>':'')+'<form id=mapAdd><div class=fields><label>Term<select name=term>'+options(terms)+'</select></label><label>Course<select name=existing><option value="">Create new course</option>'+options(pool)+'</select></label><label>New code<input name=code placeholder="ELC123" maxlength=12></label><label>New title<input name=title maxlength=100></label><label>New credits<input type=number min=1 max=12 name=hours value=3></label><label>Prerequisite<select name=req><option value="">None</option>'+options([...existing,...extra.filter(x=>!x.elective&&x.d===d).map(x=>[x.code,x.title])])+'</select></label></div><button>Add to map</button></form><output class=danger></output>'+rows.map((row,t)=>'<details><summary>Term '+(t+1)+' · '+row.length+' courses · '+row.reduce((v,k)=>v+info(k)[2],0)+' CH</summary>'+row.map(k=>'<div class=item><span>'+esc(k+' · '+info(k)[1])+' · '+info(k)[2]+' CH</span><select aria-label="Move '+k+'" data-move="'+k+'">'+options(terms)+'</select><button data-remove="'+k+'">Remove</button></div>').join('')+'</details>').join('')+'<div class="row bottom"><button onclick="dlg.close()">Discard</button><button id=publishMap class=primary>Publish map</button></div></div>')
  const error=dlg.querySelector('output')
  const reload=t=>{mapEditor(d,false);if(t)dlg.querySelectorAll('details')[t-1].open=true}
  for(const el of dlg.querySelectorAll('[data-dep]'))el.onclick=()=>mapEditor(el.dataset.dep,false)

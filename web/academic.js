@@ -34,10 +34,9 @@ function degree(a){
   const [,title,hours,req]=mapRow(key,a.d)
   let k=key
   if(key.length===2){
-   const code=mapRow(key,a.d)[0]
    const matches=x=>{
     const c=courseAt(x)
-    return c&&(!c[9]||c[9]===a.d)&&(key[0]==='U'?c[10]==='Elective':c[10]==='Specialization'&&x[3]===code[3])
+    return c&&(!c[9]||c[9]===a.d)&&electivePool(x)===slotPool(a.d,key)
    }
    const matched=[...done,...planned].find(matches)
    if(matched){k=matched;done.delete(k);planned.delete(k)}

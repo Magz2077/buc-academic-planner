@@ -10,7 +10,7 @@ function normalizeGroup(text){
 }
 function classify(text){
  const raw=text.replace(/\s+/g,' ').trim(),u=raw.toUpperCase().replace(/_/g,' ').replace(/ (TUES|THURS)$/,'')
- let code=codes.find(k=>u.replace(/ +/g,'').includes(k.toUpperCase()))
+ let code=codes.slice().sort((a,b)=>b.length-a.length).find(k=>u.replace(/ +/g,'').includes(k.toUpperCase()))
  const aliases=[[/HUMAN RESOURCES/,'HUMx15'],[/INDUSTRIAL AND ENVIR/,'HUMx17'],[/COMM & PRESENTATION/,'HUMx13'],[/SCIENTIFIC THINKING/,'HUMx14'],[/HUMAN RIGHTS/,'HUM111'],[/INTRODUCTION TO DATA SCIENCE/,'ELC376'],[/DIFFERENTIAL EQUATION/,'BAS114'],[/LOGIC DESIGN/,'ELC151'],[/MECHANICS\s*\(?1/,'BAS031'],[/CHEMISTRY/,'BAS041'],[/DRAWING AND PROJECTION/,'BAS061'],[/ENGLISH LANGUAGE/,'HUM012'],[/PHYSICS\s*\(?1/,'BAS021'],[/MATH(?:EMATICS)?\s*\(?1/,'BAS011'],[/MATH(?:EMATICS)?\s*\(?3/,'BAS113']]
  if(!code&&!/[A-Z]{3}[X0-9]\d\d/.test(u))code=aliases.find(([re])=>re.test(u))?.[1]||courses.find(c=>u.startsWith(c[1].toUpperCase()+' '))?.[0]
  if(/SOCIETAL ISSUES/.test(u))code='Review-SI'
@@ -180,9 +180,8 @@ async function switchTerm(id){
 function loadTermPlans(){
  priorPlans.clear()
  for(const a of data){
-  prepareTerm(a)
   const previous=a.scheduleID||fallID
-  if(previous===activeID){checkRules(a);if(a.demoSeed){a.plan=asStudent(a,best);delete a.demoSeed}continue}
+  if(previous===activeID){prepareTerm(a);checkRules(a);if(a.demoSeed){a.plan=asStudent(a,best);delete a.demoSeed}continue}
   const saved=a.termPlans??={}
   saved[previous]={rollover:!!a.rollover,lms:a.lms,overload:a.overload,permissions:a.permissions,affected:a.affected,...JSON.parse(snapshot(a)),stage:a.stage,versions:a.versions,meetings:a.meetings,ruleVersion:a.ruleVersion}
   const changed=impact(a,currentCalendar)
@@ -191,6 +190,7 @@ function loadTermPlans(){
   delete saved[activeID]
   a.scheduleID=activeID
   if(!a.plan)a.plan=asStudent(a,best)
+  prepareTerm(a)
   if(!prior)a.ruleVersion=settings.revision
   checkRules(a)
  }

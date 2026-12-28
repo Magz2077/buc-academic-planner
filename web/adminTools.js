@@ -4,11 +4,11 @@ function displayAnnouncement(){
  box.hidden=!box.textContent||account.readOnly
 }
 function impact(a,c){
- const seen=a.meetings||[],changed=new Set()
- for(const k of a.lms||[])if(!c.groups['Online Courses']?.[k]?.length)changed.add(k)
+ const seen=a.meetings||[],changed=new Set(),groups=effectiveGroups(c)
+ for(const k of a.lms||[])if(!groups['Online Courses']?.[k])changed.add(k)
  for(const [page,k,t] of seen){
-  if(page==='Online Courses'){if(!c.groups[page]?.[k]?.length)changed.add(k);continue}
-  const next=c.groups[page]?.[k]||[]
+  if(page==='Online Courses'){if(!groups[page]?.[k])changed.add(k);continue}
+  const next=groups[page]?.[k]||[]
   if(!next.includes(t)||page!=='Online Courses'&&next.some(n=>n.endsWith('L')===t.endsWith('L')&&!seen.some(([g,code,time])=>g===page&&code===k&&n===time)))changed.add(k)
  }
  return [...changed]

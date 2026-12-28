@@ -4,6 +4,12 @@
 
 Plan a semester, review academic warnings, compare timetables and print advising forms. Complete official registration and approvals through the university.
 
+## Version 26
+
+Use **Admin → Electives manager** to manage the elective catalog and department requirements. Delivery and availability apply to the active schedule. Campus choices need verified meetings. Online LMS options carry credit without reserving time. Removing a course preserves its code for historical records. Review the change in total credits before publishing new requirements.
+
+Use **Mark reviewed** after verifying changed plans. On mobile, expand **Filters and tools** for the full dashboard. The local assistant understands comparisons such as “CGPA >= 3” and “more than 2 warnings”. Use an exact name or student ID.
+
 ## Version 25.1
 
 Use **Ask planner** in the sidebar to look up student plans, course requirements, group schedules and guide topics. Select a student or the whole profile. Try “Who failed BAS011?”, “Who has CGPA below 2.4?”, “Can I take ELC141?” or “My Monday timetable”. The chat matches supported questions locally. It cannot access another profile, submit changes or read original PDFs. Closing the panel clears the chat.

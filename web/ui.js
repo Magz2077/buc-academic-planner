@@ -13,8 +13,153 @@
  const lang=document.createElement('button'),theme=document.createElement('button'),box=document.createElement('div')
  box.id='appearance';box.append(lang,theme)
  let arabic=localStorage.bucLanguage==='ar',dark=localStorage.bucTheme==='dark'
+ Object.assign(ar,{
+  "Filters and tools": "الفلاتر والأدوات",
+  "Department": "القسم",
+  "Level": "المستوى",
+  "Warning count": "عدد الإنذارات",
+  "Failed course": "المقرر الراسب فيه",
+  "Statement": "كشف الدرجات",
+  "Last modified": "آخر تعديل",
+  "Missing PDF": "كشف غير مرفق",
+  "Earlier or unknown term": "فصل سابق أو غير معروف",
+  "Current term": "الفصل الحالي",
+  "Newest first": "الأحدث أولاً",
+  "Oldest first": "الأقدم أولاً",
+  "No preference": "دون تفضيل",
+  "Sample advisor": "مرشد تجريبي",
+  "Sample plans": "خطط تجريبية",
+  "Changes last only in this tab": "التغييرات مؤقتة في هذه الصفحة",
+  "Active warnings": "إنذارات نشطة",
+  "Overload decisions": "قرارات زيادة الساعات",
+  "Semester review": "مراجعة الفصل",
+  "Underloaded": "أقل من الحد المتاح",
+  "Graduation risk": "خطر تأخر التخرج",
+  "Overload eligible": "مؤهل لزيادة الساعات",
+  "Students with warnings": "طلاب لديهم إنذارات",
+  "Drafts, empty or invalid": "مسودات أو خطط فارغة أو غير صالحة",
+  "Locked plans": "خطط معتمدة",
+  "Below planning limit": "أقل من حد الساعات",
+  "Estimated delay": "تأخير متوقع",
+  "Request available": "يمكن تقديم طلب",
+  "At risk": "بحاجة للمتابعة",
+  "Schedule changed": "تغير الجدول",
+  "Outside group": "خارج المجموعة",
+  "Missing CGPAs": "معدلات غير مسجلة",
+  "Failed courses": "مقررات الرسوب",
+  "Above standard limit": "فوق الحد المعتاد",
+  "Scheduled": "لديه جدول",
+  "All students": "كل الطلاب",
+  "Student plans": "خطط الطلاب",
+  "Warnings": "الإنذارات",
+  "Plan": "الخطة",
+  "Group check": "مراجعة المجموعة",
+  "Actions": "الإجراءات",
+  "Name, ID, course or group": "الاسم أو الرقم أو المقرر أو المجموعة",
+  "Open": "فتح",
+  "Compare": "مقارنة",
+  "Review": "مراجعة",
+  "Clear filters": "مسح الفلاتر",
+  "No matches.": "لا توجد نتائج.",
+  "Finalized": "معتمدة",
+  "Draft": "مسودة",
+  "Reviewed": "تمت المراجعة",
+  "Not planned": "بلا خطة",
+  "Ready": "جاهز",
+  "Check semester": "راجع الفصل",
+  "Check plan": "راجع الخطة",
+  "Missing history": "سجل غير مكتمل",
+  "Low CGPA": "معدل منخفض",
+  "Multiple failed courses": "رسوب في عدة مقررات",
+  "Repeated failure": "رسوب متكرر",
+  "Delay risk": "خطر التأخير",
+  "Review CGPAs": "راجع المعدلات",
+  "Review changes and mark the plan reviewed first": "راجع التغييرات ثم حدد أن الخطة تمت مراجعتها",
+  "No planned courses": "لا توجد مقررات مخططة",
+  "Choose groups": "اختيار المجموعات",
+  "Course options": "خيارات المقررات",
+  "Academic progress": "التقدم الأكاديمي",
+  "Documents": "المستندات",
+  "Electives manager": "إدارة المقررات الاختيارية",
+  "Add elective": "إضافة مقرر اختياري",
+  "Edit elective": "تعديل مقرر اختياري",
+  "Restore elective": "استعادة مقرر اختياري",
+  "Requirements by department": "متطلبات كل قسم",
+  "Search electives": "بحث في المقررات الاختيارية",
+  "University electives": "اختياري الجامعة",
+  "Specialization electives": "اختياري التخصص",
+  "University": "اختياري الجامعة",
+  "Specialization 300": "اختياري تخصص ٣٠٠",
+  "Specialization 400": "اختياري تخصص ٤٠٠",
+  "Original schedule": "الجدول الأصلي",
+  "Course code": "كود المقرر",
+  "Course title": "اسم المقرر",
+  "Category": "الفئة",
+  "Credit hours": "الساعات المعتمدة",
+  "Prerequisite": "متطلب سابق",
+  "Eligible terms": "الفصول المسموح بها",
+  "Follow schedule": "حسب الجدول",
+  "Online LMS": "عبر منصة التعلم",
+  "On campus": "داخل الجامعة",
+  "No scheduled group": "لا توجد مجموعة مجدولة",
+  "Unavailable this semester": "غير متاح هذا الفصل",
+  "Publish elective": "نشر المقرر",
+  "Publish requirements": "نشر المتطلبات",
+  "Remove": "إزالة",
+  "Removed": "تمت الإزالة",
+  "Restore": "استعادة",
+  "Edit": "تعديل",
+  "Back": "رجوع",
+  "None": "لا يوجد",
+  "Academic rules changed": "تغيرت القواعد الأكاديمية",
+  "Pending": "قيد الانتظار",
+  "Approved": "مقبول",
+  "Denied": "مرفوض",
+  "Submitted": "تم التقديم",
+  "Save decision": "حفظ القرار",
+  "Approval record": "سجل الموافقات",
+  "Student package & calendar": "ملفات الطالب والتقويم",
+  "Graduation scenarios": "سيناريوهات التخرج",
+  "Advanced eligibility": "شروط التسجيل المتقدمة",
+  "Group capacities": "سعة المجموعات",
+  "Edit course map": "تعديل خريطة المقررات",
+  "Rules & announcements": "القواعد والإعلانات",
+  "Admin dashboard": "لوحة المسؤول",
+  "Select at least one eligible term.": "اختر فصلاً واحدًا على الأقل.",
+  "Each required slot allows one elective. Choose the maximum count per category and a term for each slot. Reducing the count removes the last slots first.": "كل خانة تسمح بمقرر اختياري واحد. اختر العدد لكل فئة والفصل لكل خانة. عند تقليل العدد تحذف الخانات الأخيرة أولًا.",
+  "Campus courses need verified meetings in Schedules. LMS courses use no campus time. Offering changes apply to this schedule only. Other edits apply across schedules.": "تحتاج المقررات الحضورية إلى مواعيد مؤكدة في الجدول. مقررات المنصة لا تشغل وقتًا في الجامعة. تغيير الطرح يخص الجدول الحالي فقط وباقي التعديلات تشمل جميع الجداول.",
+  "Program requirements also follow the term of each elective slot. Use Advanced eligibility for additional prerequisites.": "تتبع متطلبات التخصص أيضًا فصل كل خانة اختيارية. استخدم شروط التسجيل المتقدمة للمتطلبات الإضافية."
+})
+ Object.assign(ar,{
+  'Changes last only in this tab':'التغييرات مؤقتة في هذه الصفحة','No campus time':'خارج أوقات الجامعة','Review unused credits':'مراجعة الساعات المتبقية',
+  'No verified section this semester':'لا توجد مجموعة مؤكدة هذا الفصل','Outside current course map':'خارج الخريطة الدراسية','Removed elective':'مقرر اختياري محذوف',
+  'Elective requirement filled':'اكتمل العدد المطلوب لهذه الفئة','Credit limit exceeded':'تجاوز الحد الأقصى للساعات','No conflict-free group':'لا توجد مجموعة دون تعارض',
+  'Program electives':'اختياري التخصص','Passed courses':'المقررات التي تم اجتيازها','Other online courses':'مقررات أخرى عبر المنصة',
+  'Fall':'الخريف','Spring':'الربيع','Close':'إغلاق','Close chat':'إغلاق المحادثة','Question':'السؤال','Toggle navigation':'إظهار أو إخفاء القائمة',
+  'Eligible terms':'الفصول المسموحة','Group details':'تفاصيل المجموعات','Review changes':'مراجعة التغييرات','Private advisor notes':'ملاحظات خاصة بالمرشد',
+  'No matches.':'لا توجد نتائج.','Search dashboard':'بحث في لوحة المرشد','Filter dashboard':'تصفية لوحة المرشد','Whole profile':'كل الطلاب',
+  'No matches':'لا توجد نتائج','Overload':'زيادة الساعات','University approval required before registration.':'موافقة الجامعة مطلوبة قبل التسجيل.',
+  'Overview':'نظرة عامة','Generate plan':'إنشاء خطة','Mark reviewed':'تأكيد المراجعة','Finalize':'اعتماد الخطة','Reopen':'إعادة فتح','No verified offering':'غير مطروح',
+  'Review changes and mark the plan reviewed first':'راجع التغييرات وأكد مراجعة الخطة أولاً','Review semester details first':'راجع بيانات الفصل أولاً'
+ })
  const originals=new WeakMap()
- const convert=t=>ar[t]||t.split(' · ').map(x=>ar[x]||x.replace(/^(.*?)( \(?\d+\)?)$/,(_,a,b)=>(ar[a]||a)+b).replace(/^(\d+) (selected|CH remaining|active|courses|failed|with a timetable|outside preferences|missing CGPA history)$/,(_,n,a)=>n+' '+ar[a])).join(' · ')
+ const convert=t=>ar[t]||t.split(' · ').map(x=>{
+  if(ar[x])return ar[x]
+  if(ar[x.trim()])return ar[x.trim()]
+  if(x.endsWith(' ·')&&ar[x.slice(0,-2)])return ar[x.slice(0,-2)]+' ·'
+  if(/^\d+ \/ \d+ CH$/.test(x))return x.replace('CH','ساعة')
+  if(/^\d+ of \d+ passed$/.test(x))return x.replace('of','من').replace('passed','مجتازة')
+  if(/^\d+ planned$/.test(x))return x.replace('planned','مخطط لها')
+  if(x.startsWith('Program elective from term '))return x.replace('Program elective from term ','اختياري تخصص بدءًا من الفصل ')
+  if(x.startsWith('Available from term '))return x.replace('Available from term ','متاح من الفصل ')
+  const suffix=x.match(/^(.+?) (\(?\d+\)?)$/)
+  if(suffix&&ar[suffix[1]])return ar[suffix[1]]+' '+suffix[2]
+  const phrases={'active':'نشط','courses':'مقررات','failed':'رسوب','with a timetable':'لديهم جدول','outside preferences':'خارج التفضيلات','missing CGPA history':'سجلات ناقصة','selected':'محدد','CH remaining':'ساعة متبقية','with conflicts':'بتعارض','outside group':'خارج المجموعة','CH':'ساعة معتمدة'}
+  return x.replace(/^(\d+) (.*)$/,(_,n,a)=>n+' '+(phrases[a]||a))
+   .replace(/^(\d+)% finalized$/,'$1% معتمدة').replace(/^Eligible for (\d+) CH/,'مؤهل لطلب $1 ساعة')
+   .replace(/^Semester (\d+)/,'الفصل الدراسي $1').replace(/^Term (\d+)/,'الفصل $1').replace(/^Slot (\d+)/,'الخانة $1')
+   .replace(/^Level (\d+)/,'المستوى $1').replace(/^(\d+) warnings?$/,'$1 إنذار').replace(/^(\d+) (خارج المجموعة) \(\d+\)$/,'$1 $2')
+ }).join(' · ')
  function translate(root){
   if(root.nodeType===3){
    const el=root.parentElement
@@ -26,6 +171,7 @@
    const target=arabic?orig.text.replace(value,()=>convert(value)):orig.text
    if(target!==root.data){orig.translated=target;originals.set(root,orig);root.data=target}
   }else if(root.nodeType===1){
+   if(root.hasAttribute('aria-label')){root.dataset.enLabel??=root.getAttribute('aria-label');root.setAttribute('aria-label',arabic?convert(root.dataset.enLabel):root.dataset.enLabel)}
    if(root.placeholder){root.dataset.enPlaceholder??=root.placeholder;root.placeholder=arabic?convert(root.dataset.enPlaceholder):root.dataset.enPlaceholder}
    for(const node of root.childNodes)translate(node)
   }

@@ -28,8 +28,12 @@ function trackPlans(){
 }
 function changeStage(stage){
  if(stage&& !dashboardState(s,0,new Map()).flags.ready)return alert('Resolve academic or timetable issues first.')
- if(stage==='Finalized'&&finalProblem(s))return alert(finalProblem(s))
- if(stage==='Finalized'&&!confirm('Finalize and lock this plan? You can reopen it later.'))return
+ if(stage==='Finalized'&&checks27(s).block)return alert(checks27(s).block)
+ if(stage==='Reviewed'){
+  const c=checks27(s)
+  if(c.notes.length&&!confirm(c.notes.concat(c.exceptions.map(r=>courses[r.i][1]+' · '+assigned[r.i].page)).join('\n')+'\nConfirm you reviewed these items?'))return
+ }
+
  s.stage=stage;s.modified=Date.now()
  if(stage)s.affected=[]
  render()
@@ -38,7 +42,7 @@ function workflowBar(){
  const fit=fitScore(assigned),stage=stageOf(s),locked=stage==='Finalized'
  gen.disabled=locked
  return '<article class="workflow"><div class="row"><strong class=tag>'+stage+'</strong>'+
- (locked?'<button onclick="changeStage(\'\')">Reopen</button>':s.plan.length?'<button onclick="changeStage(\'Reviewed\')">Mark reviewed</button><button onclick="changeStage(\'Finalized\')">Finalize</button>':'')+
+ (locked?'<button onclick="changeStage(\'\')">Reopen</button>':s.plan.length?'<button onclick="changeStage(\'Reviewed\')">Mark reviewed</button><button onclick="finalize27(\'stay\')">Finalize</button>':'')+
  '</div><div class=row>'+
  (s.preferences?'<small>'+fit.campus+' campus days · '+fit.breaks+' gap hours · '+fit.avoid+' avoided slots still used</small>':'')+
  (s.affected?.length?'<b class=danger>Review changes · '+esc(s.affected.join(', '))+'</b>':'')+'</div></article>'

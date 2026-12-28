@@ -1,11 +1,12 @@
-let studentPage='overview'
+let studentPage='courses'
 function turnStudent(step){
- const a=data[data.indexOf(s)+step]
+ const list=roster27(),a=list[list.indexOf(s)+step]
  if(a){s=a;render()}
 }
 function changePage(key){
  studentPage=key
- for(const el of app.querySelectorAll('[data-page]'))el.hidden=el.dataset.page!==key
+ for(const el of app.querySelectorAll('[data-page]'))el.hidden=el.dataset.page!==key&&!(key==='courses'&&el.dataset.page==='week')
+ app.querySelector('.tabLayout')?.classList.toggle('desk27',key==='courses')
  for(const el of app.querySelectorAll('[data-target]'))el.setAttribute('aria-pressed',el.dataset.target===key)
 }
 function mountStudent(){
@@ -14,7 +15,8 @@ function mountStudent(){
  const i=data.indexOf(s),m=degree(s),room=limit()-sum(s.plan),tags=riskTags(s)
  const labels={overview:'Overview',courses:'Course planning',week:'Timetable',progress:'Academic progress',docs:'Documents'}
  const tab=(k,n)=>'<button data-target="'+k+'" onclick="changePage(this.dataset.target)">'+n+'</button>'
- const switcher='<div class="row switcher"><button onclick="turnStudent(-1)" '+(!i?'disabled':'')+'>Previous</button><small>'+(i+1)+' / '+data.length+'</small><button onclick="turnStudent(1)" '+(i===data.length-1?'disabled':'')+'>Next</button></div>'
+ const roster=roster27(),position=roster.indexOf(s)
+ const switcher='<div class="row switcher"><button onclick="turnStudent(-1)" '+(!position?'disabled':'')+'>Previous</button><small>'+(position+1)+' / '+roster.length+'</small><button onclick="turnStudent(1)" '+(position===roster.length-1?'disabled':'')+'>Next</button></div>'
  bar.insertAdjacentHTML('beforeend',switcher)
  profile.querySelector('[onclick^=studentPDF]')?.remove()
  bar.before(profile)
@@ -41,12 +43,13 @@ function mountStudent(){
  const docs='<article class=vPanel data-page=docs><h2>Documents</h2><div class=row>'+statementButton(s,i)+'<button onclick="edit()" '+(!account.local?'disabled':'')+'>Verify record</button><button onclick="newStatement()" '+(!account.local?'disabled':'')+'>Update from PDF</button><button onclick="historyView()">Plan history</button></div><h3>Downloads</h3><div class=row><button onclick="previewPlan()" '+(issues?'disabled':'')+'>Advising form</button><button onclick="semesterView.studentPDF(this)" '+(issues?'disabled':'')+'>Weekly timetable</button><button class=primary onclick="exportPacks([s],true,this)" '+(issues?'disabled':'')+'>Advising package</button></div>'+backupInfo()+'</article>'
  layout.insertAdjacentHTML('beforebegin','<div class=studentTabs>'+Object.entries(labels).map(([k,n])=>tab(k,n)).join('')+'</div>'+summary+progress+docs)
  enhanceStudent()
+ mountDesk27(coursesPanel,weekPanel)
  changePage(studentPage)
 }
 function bulkReview(){
  const list=chosen().filter(a=>stageOf(a)!=='Finalized')
  if(!list.length)return alert('Select unfinished plans first.')
- const results=list.map(a=>[a,finalProblem(a)])
+ const results=list.map(a=>[a,decision27(a)])
  const ok=results.filter(x=>!x[1]).map(x=>x[0])
  modal('Finalize selected plans','<div class=batch><p>Check the plans below. Only valid plans will be locked. University registration is separate.</p>'+results.map(([a,why])=>'<div class=item><span>'+esc(a.name+' · '+a.id)+'<small>'+esc(a.plan?.map(i=>codes[i]).join(', '))+'</small></span><b>'+esc(why||sum(a.plan)+' CH · Ready')+'</b></div>').join('')+'<div class=row><button onclick="batchHome()">Back</button><button id=doFinalize class=primary '+(!ok.length?'disabled':'')+'>Finalize '+ok.length+' plans</button></div></div>')
  doFinalize.onclick=async e=>{

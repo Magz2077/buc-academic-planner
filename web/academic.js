@@ -145,9 +145,9 @@ function shortfall(){
   if(!groups.has(why))groups.set(why,[])
   const swap=why==='No conflict-free group'||why==='Credit limit exceeded'?s.plan.filter(j=>!s.pins?.[j]&&!reason(i,s.plan.filter(x=>x!==j))):[]
   const title='<b>'+c[0]+' · '+esc(c[1])+'</b><small>'+c[7]+' CH · '+unlockCount(c[0])+' downstream requirements'+(s.f.includes(c[0])?' · Retake':'')+'</small>'
-  groups.get(why).push('<div class=item><div>'+title+'</div>'+(!why||why==='Fits now'?'<button onclick="swapCourse('+i+',-1)">Add</button>':swap.map(j=>'<button onclick="swapCourse('+i+','+j+')">Replace '+codes[j]+'</button>').join(''))+'</div>')
+  groups.get(why).push('<div class=item><div>'+title+'</div>'+(why==='Fits now'?'<button onclick="swapCourse('+i+',-1)">Add</button>':swap.map(j=>'<button onclick="swapCourse('+i+','+j+')">Replace '+codes[j]+'</button>').join(''))+'</div>')
  }
- modal('Course options','<div class="batch insights">'+insightHeader(room+' CH remaining')+'<p>Generation keeps retakes and required courses ahead of elective fillers. Swaps preserve locked groups. Verify elective eligibility and level before adding.</p>'+[...groups].sort(([a],[b])=>Number(b==='Fits now')-Number(a==='Fits now')).map(([why,items])=>'<details '+(['Fits now','No conflict-free group'].includes(why)?'open':'')+'><summary>'+esc(why)+' · '+items.length+'</summary>'+items.join('')+'</details>').join('')+'</div>')
+ modal('Course options','<div class="batch insights">'+insightHeader(room+' CH remaining')+'<p>'+ (room>0?(groups.has('Fits now')?groups.get('Fits now').length+' eligible options fit the remaining credits.':'No eligible course fits the remaining credits and timetable. Expand a reason below to see blocked courses.'):'Review swaps below. Locked courses stay in place.')+'</p><div class=row>'+s.plan.filter(i=>!s.pins?.[i]).map(i=>'<button onclick="replace27('+i+')">Find replacement · '+codes[i]+'</button>').join('')+'</div>'+[...groups].sort(([a],[b])=>Number(b==='Fits now')-Number(a==='Fits now')).map(([why,items])=>'<details '+(['Fits now','No conflict-free group'].includes(why)?'open':'')+'><summary>'+esc(why)+' · '+items.length+'</summary>'+items.join('')+'</details>').join('')+'</div>')
  dlg.scrollTop=0
 }
 function swapCourse(i,j){

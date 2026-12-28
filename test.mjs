@@ -36,7 +36,7 @@ const browser=vm.createContext({
  dlg:{showModal(){},close(){},querySelectorAll(){return []}},window:{addEventListener(){}},
  Image:class{},PDFLib:{},account:{records:[{name:'Sample',id:'A',level:2,g:3,d:'EEC',home:'1 EEC B1',f:[]}],name:'Advisor',user:'user1'},saveRecords:()=>true
 })
-vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
+vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','desk27','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
 loadTermPlans();assert.equal(stageOf(s),"Not planned");s.plan=best();render()
 const pinned=s.plan.find(i=>partKey(assigned[i],true)),key17=partKey(assigned[pinned],true)
 s.pins={[pinned]:[key17,'']}
@@ -244,8 +244,26 @@ for(const i of online25){
 }
 assert.equal(planApproval(a25),'Pending')
 assert(finalProblem(a25))
+assert.match(checks27(a25).block,/approval/)
+assert.equal(dashboardState(a25,0,new Map()).queue,'decision')
 a25.overload={key:approvalKey(a25),state:'Approved'}
 assert.equal(finalProblem(a25),'')
+assert.equal(checks27(a25).block,'')
+assert.equal(dashboardState({...a25,stage:'Finalized'},0,new Map()).queue,'complete')
+assert.equal(dashboardState({...a25,plan:[]},0,new Map()).queue,'attention')
+assert.equal(queue27({...a25,stage:'Reviewed'},'',[]),'clearPlan')
+const repeat27=demo24('EEC',2.39,['BAS011'])
+repeat27.plan=asStudent(repeat27,best)
+assert.equal(sum(repeat27.plan),14)
+assert.equal(dashboardState(repeat27,0,new Map()).queue,'decision')
+assert.match(decision27(repeat27),/Retake/)
+const math27=codes.indexOf('BAS011')
+const clash27={...repeat27,pins:{[math27]:['Freshmen A1|362L','']}}
+assert.equal(asStudent(clash27,()=>solve(clash27.plan)),null)
+const core27=conflictSet27(clash27)
+assert(core27.includes(math27)&&core27.length>1)
+for(const i of core27)assert(asStudent(clash27,()=>solve(core27.filter(j=>j!==i))))
+console.log('Version 27 queues, credit checks, retake decisions and conflict identification passed')
 assert(finalProblem({...a25,rollover:true}))
 assert.equal(planApproval({...a25,g:3.1}),'Pending')
 const key25=codes[online25[0]]

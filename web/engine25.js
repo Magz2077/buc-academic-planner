@@ -108,7 +108,7 @@ function generate25(){
   a.plan=asStudent(a,best)
   if(!a.plan.length)return alert('No eligible combination found. Check course locks, excluded groups and workload. The existing plan was kept.')
   if(s.plan.some(i=>s.pins?.[i]&&!a.plan.includes(i)))return alert('Review locked courses or workload first.')
-  Object.assign(s,a);optimize();dlg.close();studentPage='overview';render()
+  Object.assign(s,a);optimize();dlg.close();studentPage='courses';render()
  }
 }
 function search25(){

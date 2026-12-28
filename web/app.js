@@ -1,6 +1,6 @@
 const paths=['M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6M22 9v7','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18','M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z','M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4v4h4V4zM14 10v4h4v-4zM6 16v4h4v-4z','M6 9l6 6 6-6','M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4','M5 12l4 4L19 6','M6 6l12 12M18 6L6 18']
 const icon=(i,n=18)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'
-logo.innerHTML=icon(0,26);term.innerHTML=icon(1)+' '+termName(currentCalendar);printBtn.innerHTML=icon(2)+'Print plan';gen.innerHTML=icon(3)+'Generate plan'
+logo.innerHTML=icon(0,26);term.innerHTML=icon(1)+' '+termName(currentCalendar);printBtn.innerHTML=icon(2)+'Print plan';gen.innerHTML=icon(3)+'Auto plan'
 const courses=[
 ['BAS113','Mathematics III','BAS012','202L 262T','', '245ca9','e5efff'],
 ['BAS114','Differential Equations','BAS012','222L 342T','002T 022L','7143b4','f0e8ff'],
@@ -206,7 +206,7 @@ function allocation(){
   return '<div class=foot><b>'+codes[i]+' · '+courses[i][1]+'</b>'+(row?' <span class="tag warn">Outside preferred group</span>':'')+(assigned[i].online?' · LMS, no campus meeting':'')+(assigned[i].split?' <span class=tag>Split groups</span>':'')+assigned[i].times.map(t=>'<small><b>'+origin(assigned[i],t).page+'</b> · '+timesText([t])+'</small>').join('')+(row?reasonsHTML(row):'')+'</div>'
  }).join('')+'<button onclick="batchHome()">Batch plans</button>')
 }
-function generate(){generate25()}
+function generate(){autoPlan27()}
 function person(a,action){return '<button class="plain person" onclick="'+action+'"><span class="avatar big">'+esc(a.name.trim().split(/ +/).slice(0,2).map(n=>n[0]).join(''))+'</span><div><strong>'+esc(a.name)+'</strong><small>'+esc(a.id)+' · '+a.d+' · Level '+a.level+' · '+cohort(a)+'</small>'+(a.ta||a.home||a.retake?'<small>'+esc([a.ta,groupNames(a)].filter(Boolean).join(' · '))+'</small>':'')+'</div><span class=end>'+icon(4)+'</span></button>'}
 function render(){
 if(s?.variant&&s.variant.key!==planSignature(s))delete s.variant;printBtn.disabled=!s||!s.plan?.length;if(!s){gen.disabled=false;saveRecords([]);app.innerHTML='<article class=foot><h2>Start your student list</h2><p>Set your advisor name and group in Upload defaults. Then enter one record or upload multiple statements in Batch plans.</p><button class=primary onclick="entry()">Add your first student</button></article>';return}
@@ -235,9 +235,9 @@ t=termOf(i)
 if(on)for(const a of meetings(i)){
  const kind=a.type==='Tutorial'?'Section':a.type
  agenda[a.day].push({start:a.start,html:'<div style="'+color+'"><time>'+periods[a.start]+' – '+periods[a.start+a.len]+'</time><div><b>'+esc(name)+'</b><small>'+kind+' · '+esc(a.source.page)+'</small></div></div>'})
- grid+='<div class="event studentMeeting" title="'+esc(name+' · '+kind+' · '+a.source.page)+'" style="'+color+';grid-row:'+(a.day+2)+';grid-column:'+(a.start+2)+' / span '+a.len+'"><b>'+esc(name)+'</b><span>'+kind+'</span><strong>'+esc(a.source.page)+'</strong></div>'
+ grid+='<div class="event studentMeeting" role="button" tabindex="0" data-meeting="'+i+'" title="'+esc(name+' · '+kind+' · '+a.source.page)+'" style="'+color+';grid-row:'+(a.day+2)+';grid-column:'+(a.start+2)+' / span '+a.len+'"><b>'+esc(name)+'</b><span>'+kind+'</span><strong>'+esc(a.source.page)+'</strong></div>'
 }
-buckets[repeat?0:why==='Passed'?14:kind==='Elective'?11:kind==='Specialization'?12:t||13].push('<label class=course style="'+color+'"><input type=checkbox '+(on?'checked':'')+(why||s.stage==='Finalized'||s.pins?.[i]?' disabled':'')+' onchange="toggle('+i+')"><span class=stripe></span><div><b>'+name+'</b><small>'+code+' · '+ch+' CH'+(t?' · Term '+t:'')+'</small>'+(notes[code]&&why!=='Passed'?'<small style="color:#975011">'+notes[code]+'</small>':'')+(why&&why!=='Passed'?'<small style="color:#975011">'+why+'</small>':'')+'</div><span class="end muted">'+(on?(assigned[i].split?'Lec '+assigned[i].lec.label+'<br>'+assigned[i].practical.times.filter(t=>!t.endsWith('L')).map(t=>t.endsWith('T')?'Sec':'Lab').filter((x,j,v)=>v.indexOf(x)===j).join('/')+' '+assigned[i].practical.label:group(i)):opts(i).length&&why!=='Passed'?opts(i).length+(opts(i).length===1?' option':' options'):'')+'</span></label>')
+buckets[repeat?0:why==='Passed'?14:kind==='Elective'?11:kind==='Specialization'?12:t||13].push('<label class=course data-course="'+i+'" data-reason="'+esc(why)+'" style="'+color+'"><input type=checkbox '+(on?'checked':'')+(why||s.stage==='Finalized'||s.pins?.[i]?' disabled':'')+' onchange="toggle('+i+')"><span class=stripe></span><div><b>'+name+'</b><small>'+code+' · '+ch+' CH'+(t?' · Term '+t:'')+'</small>'+(notes[code]&&why!=='Passed'?'<small style="color:#975011">'+notes[code]+'</small>':'')+(why&&why!=='Passed'?'<small style="color:#975011">'+why+'</small>':'')+'</div><span class="end muted">'+(on?(assigned[i].split?'Lec '+assigned[i].lec.label+'<br>'+assigned[i].practical.times.filter(t=>!t.endsWith('L')).map(t=>t.endsWith('T')?'Sec':'Lab').filter((x,j,v)=>v.indexOf(x)===j).join('/')+' '+assigned[i].practical.label:group(i)):opts(i).length&&why!=='Passed'?opts(i).length+(opts(i).length===1?' option':' options'):'')+'</span></label>')
 }
 for(let k of s.f)if(!codes.includes(k))buckets[0].push('<div class=notice>'+esc(k)+' · No verified section this semester</div>')
 let titles=['Retakes',...Array.from({length:10},(_,i)=>'Term '+(i+1)+' · '+(i%2?'Spring':'Fall')),'University electives','Specialization electives','Other online courses','Passed courses']
@@ -250,7 +250,16 @@ function toggle(i){
  if(s.pins?.[i])return alert("Unlock this course in Preferences & locks first.")
  const next=s.plan.includes(i)?s.plan.filter(j=>j!==i):addBundle(i,s.plan).next
  if(!next||missingCoreq(s,next)){render();return alert('Keep required corequisites together.')}
+ const old=app.querySelector?.('.list27')
+ const state=old&&[old.scrollTop,app.querySelector('.filters27 input').value,app.querySelector('.filters27 select').value,[...old.querySelectorAll('details')].map(el=>el.open)]
  delete s.variant;s.plan=next;render()
+ if(state){
+  const list=app.querySelector('.list27'),input=app.querySelector('.filters27 input')
+  input.value=state[1];app.querySelector('.filters27 select').value=state[2]
+  if(state[1]||state[2])input.oninput()
+  else list.querySelectorAll('details').forEach((el,n)=>el.open=state[3][n])
+  list.scrollTop=state[0]
+ }
 }
 function modal(title,body){dlg.innerHTML='<div class="row between"><h2>'+title+'</h2><button class=plain aria-label=Close onclick="dlg.close()">'+icon(7)+'</button></div>'+body;if(!dlg.open)dlg.showModal()}
 function students(){
@@ -265,7 +274,7 @@ function students(){
  }
  studentQuery.oninput=warningFilter.onchange=refreshRoster;refreshRoster();dlg.scrollTop=0
 }
-function choose(i){studentPage='overview';s=data[i];dlg.close();render()}
+function choose(i){studentPage='courses';s=data[i];dlg.close();render()}
 function edit(){if(!editable())return;entry(s,true)}
 
 function homeSelect(value='',d=''){return '<option value="">No preference</option>'+homePages.filter(k=>!d||k.startsWith('Freshmen')||k.includes(d)).map(k=>'<option '+(k===value?'selected':'')+'>'+esc(k)+'</option>').join('')}

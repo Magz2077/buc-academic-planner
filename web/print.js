@@ -51,8 +51,10 @@ function sheets(parent,fields){
   parent.append(canvas);drawSheet(canvas,blankForm,p,fields)
  }
 }
-async function previewPlan(){
+async function previewPlan(advance=false){
  if(!s?.plan.length)return
+ const checked=checks27(s)
+ if(checked.block)return alert(checked.block)
  try{await blankForm.decode()}catch{modal('Print plan','The advising form could not load. Refresh and try again.');return}
  modal('Academic advising form','<div class=toolbar><span class=muted>Landscape · Letter · '+s.plan.length+' courses · '+sum(s.plan)+' CH</span><button class=primary id=sendPrint>'+icon(2)+'Print / Save PDF</button></div><form class=advice id=advice><label>Advisor<input maxlength=70 name=advisor placeholder="Optional"></label><label>Date<input type=date name=date></label><label>Warnings<input type=number min=0 max=99 name=warnings readonly placeholder="Review"></label><label>Student status<select name=status><option value="">Leave blank</option><option value="887">منتظم</option><option value="807">متأخر</option><option value="734">منذر</option><option value="650">مراقب</option><option value="572">متعثر</option></select></label></form><div class=preview></div>')
  const form=dlg.querySelector('form'),preview=dlg.querySelector('.preview')
@@ -63,13 +65,14 @@ async function previewPlan(){
  form.oninput=refresh
  dlg.querySelector('#sendPrint').onclick=()=>{
   if(!form.reportValidity())return
+  if(checks27(s).block)return alert('Review plan before printing.')
   refresh();formFields.advisor=fields.advisor;formFields.date=fields.date
-  paper.replaceChildren(...preview.children);dlg.close();window.print()
+  paper.replaceChildren(...preview.children);dlg.close();window.print();if(advance===true)advance27()
  }
  refresh();dlg.scrollTop=0
 }
 window.addEventListener('beforeprint',()=>{
- if(!s?.plan.length){paper.replaceChildren();return}
+ if(!s?.plan.length||checks27(s).block){paper.replaceChildren();return}
  const form=dlg.open&&dlg.querySelector('#advice')
  if(form||!paper.children.length)sheets(paper,form?Object.fromEntries(new FormData(form)):formFields)
 })

@@ -36,7 +36,7 @@ const browser=vm.createContext({
  dlg:{showModal(){},close(){},querySelectorAll(){return []}},window:{addEventListener(){}},
  Image:class{},PDFLib:{},account:{records:[{name:'Sample',id:'A',level:2,g:3,d:'EEC',home:'1 EEC B1',f:[]}],name:'Advisor',user:'user1'},saveRecords:()=>true
 })
-vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','desk27','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
+vm.runInContext(['groups','calendar','statements','warnings','app','print','batch','desk27','efficiency28','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools'].map(n=>fs.readFileSync('web/'+n+'.js','utf8')).join('\n')+'\n'+`
 loadTermPlans();assert.equal(stageOf(s),"Not planned");s.plan=best();render()
 const pinned=s.plan.find(i=>partKey(assigned[i],true)),key17=partKey(assigned[pinned],true)
 s.pins={[pinned]:[key17,'']}
@@ -264,6 +264,20 @@ const core27=conflictSet27(clash27)
 assert(core27.includes(math27)&&core27.length>1)
 for(const i of core27)assert(asStudent(clash27,()=>solve(core27.filter(j=>j!==i))))
 console.log('Version 27 queues, credit checks, retake decisions and conflict identification passed')
+const legacy28={...a25,overload:{state:'Approved',key:JSON.stringify([activeID,a25.g,a25.plan.map(i=>[codes[i],courses[i][7]]),settings.revision])}}
+assert.equal(planApproval({...legacy28,plan:legacy28.plan.slice().reverse()}),'Approved')
+assert(!approvalStillApplies28({...legacy28,plan:legacy28.plan.slice(1)}))
+assert(!groupReport(repeat27).rows.some(r=>r.i===math27))
+const omitted28={...repeat27,excluded:['BAS011']}
+omitted28.plan=asStudent(omitted28,best)
+assert(!omitted28.plan.includes(math27))
+assert.match(retakeNote28(omitted28),/BAS011/)
+const recovery28={...repeat27,mode:'recovery',recoveryLoad:12}
+assert.equal(cap28(recovery28),12)
+const drafts28=options28(recovery28)
+assert.equal(drafts28.length,3)
+for(const d of drafts28){assert(d&&sum(d.plan)<=12);assert.equal(validatePlan(d),'')}
+assert.equal((levels28(2).match(/<option/g)||[]).length,6)
 assert(finalProblem({...a25,rollover:true}))
 assert.equal(planApproval({...a25,g:3.1}),'Pending')
 const key25=codes[online25[0]]

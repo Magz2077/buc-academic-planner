@@ -21,8 +21,8 @@ async function boot(local){
    return
   }
   lastSaved=JSON.stringify(account.records)
-  await Promise.all(['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','desk27','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools','semester'].map(filename=>new Promise((ok,fail)=>{
-   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js?v=27.0.0';document.body.append(script)
+  await Promise.all(['groups','calendar','statements','warnings','app','print','pdf-lib.min','batch','desk27','efficiency28','dashboard','academic','electives','curriculum','engine25','advisor25','records25','workflow','advising','documents','excel','adminTools','semester'].map(filename=>new Promise((ok,fail)=>{
+   const script=document.createElement('script');script.async=false;script.onload=ok;script.onerror=()=>fail(Error('Reload to finish loading the planner.'));script.src=filename+'.js?v=28.0.0';document.body.append(script)
   })))
   accountName.textContent=account.admin?'Admin':'Advisor'
   accountName.title=account.name
@@ -33,7 +33,7 @@ async function boot(local){
    area.innerHTML='<div class="row heading between"><h1>Semester schedule</h1><a href="./">Open planner →</a></div><section></section>'
    semesterView.viewer(area.querySelector('section'),currentCalendar,params.get('group'))
   }else if(account.publisher)publisher.mount()
-  else{loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()}
+  else{s=data.find(a=>a.resumeTerm===activeID)||s;loadTermPlans();if(!account.local&&typeof setDemo==="function")setDemo()}
   document.body.classList.remove('waiting')
   gate.hidden=true;displayAnnouncement()
   if(!account.readOnly)document.getElementById("replayTour").hidden=false

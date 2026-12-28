@@ -186,7 +186,7 @@ function loadTermPlans(){
   saved[previous]={rollover:!!a.rollover,lms:a.lms,overload:a.overload,permissions:a.permissions,affected:a.affected,...JSON.parse(snapshot(a)),stage:a.stage,versions:a.versions,meetings:a.meetings,ruleVersion:a.ruleVersion}
   const changed=impact(a,currentCalendar)
   const prior=saved[activeID]
-  Object.assign(a,{rollover:!prior,lms:[],overload:null,permissions:[],mode:"balanced",avoidGroups:[],stage:"",preferences:null,versions:[],meetings:null,ruleVersion:"",affected:changed,variant:null,plan:undefined,pins:{},request:0,home:allowedHome(a,a.home)?a.home:'',retake:homePages.includes(a.retake)?a.retake:''},prior||{})
+  Object.assign(a,{rollover:!prior,lms:[],overload:null,permissions:[],mode:"balanced",excluded:[],recoveryLoad:null,avoidGroups:[],stage:"",preferences:null,versions:[],meetings:null,ruleVersion:"",affected:changed,variant:null,plan:undefined,pins:{},request:0,home:allowedHome(a,a.home)?a.home:'',retake:homePages.includes(a.retake)?a.retake:''},prior||{})
   delete saved[activeID]
   a.scheduleID=activeID
   if(!a.plan)a.plan=asStudent(a,best)

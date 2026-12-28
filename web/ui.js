@@ -1,5 +1,8 @@
 ;(()=>{
  const ar={
+ 'Student details':'بيانات الطالب','Hide details':'إخفاء البيانات','Missing':'غير مدرج','Scheduled':'مجدول','Add':'إضافة','Gap hours':'ساعات الانتظار','Preview addition':'معاينة الإضافة','Allow':'السماح',
+ 'All levels':'كل المستويات','First level':'المستوى الأول','Second level':'المستوى الثاني','Third level':'المستوى الثالث','Fourth level':'المستوى الرابع','Fifth level':'المستوى الخامس',
+ 'Resume':'متابعة','Undo':'تراجع','Compare options':'مقارنة الخطط','Exclusions':'المقررات المستبعدة','Focus':'وضع التركيز','Exit focus':'إنهاء التركيز','Best timetable':'أفضل جدول','Use this plan':'اختيار الخطة','Add retake':'إضافة مقرر الإعادة','Missing retakes':'إعادات غير مدرجة','Unused credits':'ساعات متبقية','Group exceptions':'استثناءات المجموعات','No timetable':'بدون جدول','Preview replacement':'معاينة الاستبدال','Apply changes':'تطبيق التعديلات','Allow':'السماح','Week':'الأسبوع','Days':'الأيام','Recommended':'الخطة المقترحة','Overload decisions':'قرارات زيادة الساعات',
  'Planning modes':'طرق التخطيط','Auto plan':'تخطيط تلقائي','Save draft':'حفظ المسودة','Draft saved':'تم حفظ المسودة',
  'Finalize & next':'اعتماد والتالي','Finalize, print & next':'اعتماد وطباعة والتالي','Next unfinished':'الخطة التالية',
  'Needs attention':'تحتاج إلى تصحيح','Needs decision':'تحتاج إلى قرار','Ready to finalize':'جاهزة للاعتماد',

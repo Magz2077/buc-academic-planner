@@ -138,7 +138,7 @@ function futureView(){
  dlg.scrollTop=0
 }
 function shortfall(){
- const room=limit()-sum(s.plan),rows=available().filter(i=>!s.plan.includes(i)&&!s.pass.includes(codes[i])).sort(priority)
+ const room=cap28(s)-sum(s.plan),rows=available().filter(i=>!s.plan.includes(i)&&!s.pass.includes(codes[i])).sort(priority)
  const groups=new Map()
  for(const i of rows){
   const c=courses[i],why=reason(i,s.plan)||'Fits now'
@@ -154,6 +154,7 @@ function swapCourse(i,j){
  if(!editable())return
  const p=s.plan.filter(x=>x!==j)
  if(reason(i,p)||s.pins?.[j])return
- if(j>=0&&!confirm('Replace '+codes[j]+' with '+codes[i]+'?'))return
- delete s.variant;s.plan=addBundle(i,p).next;dlg.close();render()
+ const next=addBundle(i,p).next
+ if(j>=0&&next.includes(j))return alert('That replacement still needs the original course.')
+ previewSwap28(next,j)
 }

@@ -12,15 +12,15 @@ function missingParts27(a,solution){
  return ''
 }
 function reasons27(a,exceptions){
- const room=asStudent(a,limit)-sum(a.plan||[])
- return [room>0&&room+' CH unused',exceptions.length&&exceptions.length+' outside group',
-  a.f?.length&&'Retake review',a.affected?.length&&'Schedule changed',a.rollover&&'Semester review',
+ const room=cap28(a)-sum(a.plan||[])
+ return [room>0&&room+' CH unused',room<0&&'Above recovery workload',exceptions.length&&exceptions.length+' outside group',
+  a.f?.length&&retakeNote28(a),a.affected?.length&&'Schedule changed',a.rollover&&'Semester review',
   planApproval(a)&&planApproval(a)!=='Approved'&&'Overload '+planApproval(a)].filter(Boolean)
 }
 function queue27(a,error,exceptions){
  if(error)return 'attention'
  if(stageOf(a)==='Finalized'&&!finalProblem(a))return 'complete'
- return finalProblem(a)||stageOf(a)!=='Reviewed'&&reasons27(a,exceptions).length?'decision':'clearPlan'
+ return finalProblem(a)||sum(a.plan)>cap28(a)||stageOf(a)!=='Reviewed'&&reasons27(a,exceptions).length?'decision':'clearPlan'
 }
 function checks27(a){
  return asStudent(a,()=>{
@@ -39,7 +39,7 @@ function checks27(a){
    ['Timetable conflicts',!sol?'Select compatible courses and groups':''],
    ['Required lectures, sections and labs',missingParts27(a,sol)],
    ['Overload approval',planApproval(a)&&planApproval(a)!=='Approved'?'Record university approval in Overview':''],
-   ['Plan and semester review',finalProblem(a)]
+   ['Plan and semester review',finalProblem(a)|| (used>cap28(a)?'Above recovery ceiling · review planning mode':'')]
   ]
   return {checks,exceptions,block:checks.find(x=>x[1])?.[1]||'',notes:reasons27(a,exceptions)}
  })
@@ -90,6 +90,7 @@ function finalize27(mode){
 }
 function batchResults27(list,skipped=[],kept=[]){
  if(!list.length)return alert('Select students first.')
+ selectedIDs=new Set(list.map(a=>a.id))
  const cache=new Map(),groups={attention:[],decision:[],clearPlan:[],complete:[]}
  for(const a of list){
   const r=dashboardState(a,data.indexOf(a),cache)
@@ -100,13 +101,13 @@ function batchResults27(list,skipped=[],kept=[]){
  const section=Object.entries(groups).map(([key,items])=>'<details '+(items.length&&key!=='complete'&&key!=='clearPlan'?'open':'')+'><summary>'+queues27[key]+' · '+items.length+'</summary>'+items.map(({a,note})=>'<div class=item><span>'+esc(a.name+' · '+a.id+' · '+sum(a.plan||[])+' CH')+'<small>'+esc(note)+'</small></span><button onclick="choose('+data.indexOf(a)+')">Open</button></div>').join('')+'</details>').join('')
  const rows=Object.values(groups).flat()
  reviewIDs25=rows.map(r=>r.a.id)
- modal('Batch results','<div class=batch><p>'+list.length+' students · '+rows.filter(r=>r.a.plan?.length).length+' with courses · '+skipped.length+' statements skipped</p>'+skipped.map(([file,why])=>'<p class=notice>'+esc(file+' · '+why)+'</p>').join('')+section+'<div class="row bottom"><button onclick="batchHome()">Batch plans</button><button class=primary onclick="reviewNext(true)">Review next student</button></div></div>')
+ modal('Batch results','<div class=batch><p>'+list.length+(list.length===1?' student':' students')+' · '+rows.filter(r=>r.a.plan?.length).length+' with courses · '+skipped.length+(skipped.length===1?' statement':' statements')+' skipped</p>'+skipped.map(([file,why])=>'<p class=notice>'+esc(file+' · '+why)+'</p>').join('')+section+'<div class="row bottom"><button onclick="batchHome()">Batch plans</button><button onclick="bulkReview()">Finalize selected</button><button onclick="exportSetup()">Combined PDF</button><button class=primary onclick="reviewNext(true)">Review next student</button></div></div>')
  dlg.scrollTop=0
 }
 function autoPlan27(){
  if(!s)return entry()
  if(!editable())return
- const draft={...s,variant:null,mode:'balanced',preferences:s.preferences||{mode:'group',days:[],early:false}}
+ const draft={...s,variant:null,mode:s.mode||'balanced',preferences:s.preferences||{mode:'group',days:[],early:false}}
  draft.plan=asStudent(draft,best)
  if(!draft.plan.length||s.plan.some(i=>s.pins?.[i]&&!draft.plan.includes(i))||validatePlan(draft))return alert('No eligible plan found. Check locked courses and excluded groups. Your plan was kept.')
  asStudent(draft,optimize)
@@ -120,11 +121,11 @@ function badge27(i,report){
  return '<span class="badge27 '+type+'">'+esc(label)+(s.pins?.[i]?' · Locked':'')+'</span>'
 }
 function mountDesk27(left,right){
- const locked=s.stage==='Finalized',report=groupReport(s,assigned),room=limit()-sum(s.plan)
+ const locked=s.stage==='Finalized',report=groupReport(s,assigned),room=cap28(s)-sum(s.plan)
  const who=esc([s.name,groupNames(s)||'No preference',s.g.toFixed(2)+' CGPA',warningCount(s)===''?'Check warnings':warningCount(s)+' warnings'].join(' · '))
  const bottom=document.createElement('div')
  bottom.className='actions27 row'
- bottom.innerHTML='<small>'+who+'</small><button onclick="shortfall()">'+sum(s.plan)+' / '+limit()+' CH'+(room>0?' · '+room+' unused':'')+'</button>'+
+ bottom.innerHTML='<small>'+who+'</small><button onclick="shortfall()">'+sum(s.plan)+' / '+cap28(s)+' CH'+(room>0?' · '+room+' unused':'')+'</button>'+
  (locked?'<button onclick="advance27()">Next unfinished</button>':'<button id=save27>Save draft</button><button onclick="finalize27(\'print\')">Finalize, print &amp; next</button><button class=primary onclick="finalize27(\'next\')">Finalize &amp; next</button>')
  app.append(bottom)
  const save=bottom.querySelector('#save27')
@@ -246,6 +247,7 @@ function conflict27(draft){
   row.className='row';button.textContent='Apply solution';button.onclick=()=>{apply();checkGroups(false)}
   row.append(label,button);panel.append(row)
  }
+ edits.sort((a,b)=>fixRank28(a)-fixRank28(b))
  for(const el of edits){
   const i=+el.dataset.index,k=+el.dataset.part
   if(!core.includes(i))continue
@@ -258,11 +260,17 @@ function conflict27(draft){
   if(option&&key!==el.value)suggest(codes[i]+' · '+option.textContent,()=>el.value=key)
  }
  if(!panel.querySelector('button')&&edits.length)suggest('Undo new group choices and keep existing locks',()=>edits.forEach(el=>el.value=s.pins?.[el.dataset.index]?.[el.dataset.part]||''))
- for(const i of core.filter(i=>!s.pins?.[i])){
+ for(const i of core.filter(i=>!s.pins?.[i]).sort((a,b)=>Number(!!termOf(a))-Number(!!termOf(b)))){
   const button=document.createElement('button')
   button.textContent='Find replacement · '+codes[i]
   button.onclick=()=>{if(confirm('Discard unsaved group edits and find a replacement?'))replace27(i)}
   panel.append(button)
+  if(termOf(i)){
+   const drop=document.createElement('button')
+   drop.textContent='Remove '+codes[i]+' as last resort'
+   drop.onclick=()=>{if(confirm('Discard the group edits and remove '+courses[i][1]+' from this plan?')){dlg.close();toggle(i)}}
+   panel.append(drop)
+  }
  }
  groupMsg.replaceChildren(panel)
 }

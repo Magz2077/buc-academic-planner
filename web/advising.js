@@ -1,7 +1,7 @@
 let studentPage='courses'
 function turnStudent(step){
  const list=roster27(),a=list[list.indexOf(s)+step]
- if(a){s=a;render()}
+ if(a){s=a;remember28();render();window.scrollTo(0,0)}
 }
 function changePage(key){
  studentPage=key
@@ -12,7 +12,7 @@ function changePage(key){
 function mountStudent(){
  if(!app.querySelector)return
  const profile=app.querySelector('.profile'),bar=app.querySelector('.workflow'),layout=app.querySelector('.layout')
- const i=data.indexOf(s),m=degree(s),room=limit()-sum(s.plan),tags=riskTags(s)
+ const i=data.indexOf(s),m=degree(s),room=cap28(s)-sum(s.plan),tags=riskTags(s)
  const labels={overview:'Overview',courses:'Course planning',week:'Timetable',progress:'Academic progress',docs:'Documents'}
  const tab=(k,n)=>'<button data-target="'+k+'" onclick="changePage(this.dataset.target)">'+n+'</button>'
  const roster=roster27(),position=roster.indexOf(s)
@@ -44,6 +44,7 @@ function mountStudent(){
  layout.insertAdjacentHTML('beforebegin','<div class=studentTabs>'+Object.entries(labels).map(([k,n])=>tab(k,n)).join('')+'</div>'+summary+progress+docs)
  enhanceStudent()
  mountDesk27(coursesPanel,weekPanel)
+ mount28(coursesPanel,weekPanel,bar)
  changePage(studentPage)
 }
 function bulkReview(){

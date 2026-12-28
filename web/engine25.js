@@ -49,9 +49,9 @@ function addBundle(i,p){
 function reason(i,p){return addBundle(i,p).why||''}
 function planApproval(a){
  if(sum(a.plan||[])<=policy.normal)return ''
- return a.overload?.key===approvalKey(a)?a.overload.state:'Pending'
+ return approvalStillApplies28(a)?a.overload.state:'Pending'
 }
-function approvalKey(a){return JSON.stringify([activeID,a.g,(a.plan||[]).map(i=>[codes[i],courses[i][7]]),settings.revision])}
+function approvalKey(a){return JSON.stringify([activeID,a.g,(a.plan||[]).map(i=>[codes[i],courses[i][7]]).sort(),settings.revision])}
 function finalProblem(a){
  const status=planApproval(a)
  return validatePlan(a)||(a.affected?.length?"Review changes and mark the plan reviewed first":"")||(a.rollover?"Review semester details first":"")||(status&&status!=='Approved'?'Overload '+status.toLowerCase()+' · record university approval':'')
@@ -112,10 +112,10 @@ function generate25(){
  }
 }
 function search25(){
- const mode=s.mode||'balanced',cap=mode==='recovery'?Math.min(limit(),s.recoveryLoad||policy.low):limit()
+ const mode=s.mode||'balanced',cap=Math.min(s.searchCap28??Infinity,mode==='recovery'?Math.min(limit(),s.recoveryLoad||policy.low):limit())
  let fixed=[]
  for(const i of s.plan||[])if(s.pins?.[i]&&!fixed.includes(i)){const r=addBundle(i,fixed);if(r.why||sum(r.next)>cap)return [];fixed=r.next}
- const list=available().filter(i=>!fixed.includes(i)&&opts(i).length&&!academicIssue(i,fixed)).sort(priority)
+ const list=available().filter(i=>!s.excluded?.includes(codes[i])&&!fixed.includes(i)&&opts(i).length&&!academicIssue(i,fixed)).sort(priority)
  const scores=new Map(list.map(i=>[i,unlockCount(codes[i])*100+Math.max(0,20-(termOf(i)||99))]))
  let visits=0,leaders=[],rank=null
  const seen=new Set(),max=mode==='maximum'?40000:12000
@@ -137,7 +137,7 @@ function search25(){
   const i=list[n]
   if(!p.includes(i)&&h+courses[i][7]<=cap){
    const b=addBundle(i,p)
-   if(!b.why){
+   if(!b.why&&!b.next.slice(p.length).some(j=>s.excluded?.includes(codes[j]))){
     const added=b.next.slice(p.length)
     walk(n+1,b.next,sum(b.next),failed+added.filter(j=>isRetake(s,j)).length,core+added.filter(j=>termOf(j)).length,weight+added.reduce((v,j)=>v+(scores.get(j)||0),0))
    }

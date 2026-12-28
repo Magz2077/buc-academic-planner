@@ -1,0 +1,66 @@
+.switch28{display:none}
+.tools28,.progress28,.work28,#exceptions28{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.progress28{flex:1;color:var(--faint);font-size:13px}
+.progress28 progress{max-width:100px;accent-color:#00786e}
+.work28{background:var(--surface);padding:15px;position:sticky;top:0;z-index:5}
+.work28 progress{flex:1;accent-color:#00786e}
+.retake28,.proposal28{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.retake28{margin:6px 10px;display:grid;grid-template-columns:1fr auto;align-items:center;border-inline-start:4px solid #168173;font-size:13px}
+.retake28 button{grid-column:2;grid-row:1 / span 2}
+.retake28.miss28{border-inline-start-color:#d96622}
+#exceptions28,.tools28{margin:8px 0}
+#exceptions28 button[aria-pressed=true],.proposal28 button{background:#00786e;color:white}
+.stats28{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
+.stats28 div{padding:8px;background:#00837610;border-radius:8px}
+.stats28 dt{font-size:12px;color:var(--faint)}
+.stats28 dd{margin:4px 0 0;font-weight:700}
+.proposal28 p{margin:5px 0}
+.proposal28 details{margin:8px 0}
+@media screen{
+ #plannerContent>.heading{margin:10px 0;gap:6px}
+ #plannerContent>.heading h1{font-size:22px}
+ #plannerContent :is(.heading,.tools28,.workflow,.profile,.studentTabs,.studentOptions,.panel) button,#exceptions28 button{padding:8px 10px;font-size:13px}
+ #plannerContent .profile button.person{padding:0}
+ #app .profile{padding:8px 12px;gap:10px}
+ #app .workflow{margin:5px 0;padding:5px 10px}
+ #app .studentTabs{padding:3px;margin-bottom:6px}
+ #app .desk27 :is(.panel,.studentOptions,.foot){padding:6px 10px!important}
+ #app .desk27 .lms25 p{display:inline;margin-inline-start:8px}
+ #app .filters27{padding:6px}
+ body.focus28:not(.waiting,.publicSchedule){padding-inline-start:0!important}
+ body.focus28 #plannerSidebar,body.focus28 #plannerContent>.heading,body.focus28 #app>.profile,body.focus28 #app>.workflow{display:none!important}
+ body.focus28 main{width:98%;max-width:none}
+ body.focus28 .list27{max-height:calc(100dvh - 330px)}
+}
+@media screen and (max-width:800px){
+ .stats28{grid-template-columns:repeat(3,1fr)}
+ #app .desk27>[data-page=week]{display:none}
+ #app:has(.desk27) .switch28,#app:has([data-target=week][aria-pressed=true]) .switch28{display:flex;gap:6px;margin-bottom:8px}
+ .switch28 button{flex:1;padding:8px}
+ #app:has(.desk27) .switch28 button:first-child,#app:has([data-target=week][aria-pressed=true]) .switch28 button:last-child{background:#00786e;color:white}
+ #app .desk27 .list27{max-height:55dvh}
+ .progress28{min-width:140px}
+ .tools28{gap:5px}
+ #app .studentAgenda{display:block}
+ #app .studentTabs [data-target=week]{display:none}
+ #app .studentTabs button{white-space:normal;min-width:0;padding:6px 3px;font-size:12px}
+ #app .studentAgenda>div{cursor:pointer}
+ #app .profile .stat{min-width:70px}
+ #plannerContent>.heading h1{display:none}
+}
+@media print{.tools28,.switch28,.retake28,#exceptions28{display:none!important}}
+.compact28{display:none}
+@media screen and (max-width:800px){
+ #app:not(.expanded28) .profile>:not(.person),#app:not(.expanded28) .workflow>.row:not(.switcher){display:none}
+ .workflow .compact28{display:block;padding:7px}
+ #app .workflow{gap:4px;flex-wrap:wrap}
+ #app .profile .person small:last-child:not(:only-of-type){display:none}
+ #app .switcher{gap:4px}
+ .tools28 .progress28{min-width:110px}
+ .tools28 .progress28 progress{display:none}
+ #app .actions27{display:flex!important;gap:5px}
+ #app .actions27 small{font-size:11px}
+ #app .actions27 button{flex:1;font-size:11px;padding:6px}
+ .switch28{position:sticky;top:0;z-index:4;background:var(--surface);padding:4px}
+ #app .studentAgenda>div:focus{outline:2px solid #008276}
+}

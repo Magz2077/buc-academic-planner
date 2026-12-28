@@ -234,7 +234,7 @@ let [code,name,req,,,ink,bg,ch,t,,kind]=courses[i],on=p.includes(i),why=on?'':re
 t=termOf(i)
 if(on)for(const a of meetings(i)){
  const kind=a.type==='Tutorial'?'Section':a.type
- agenda[a.day].push({start:a.start,html:'<div style="'+color+'"><time>'+periods[a.start]+' – '+periods[a.start+a.len]+'</time><div><b>'+esc(name)+'</b><small>'+kind+' · '+esc(a.source.page)+'</small></div></div>'})
+ agenda[a.day].push({start:a.start,html:'<div role=button tabindex=0 data-meeting="'+i+'" style="'+color+'"><time>'+periods[a.start]+' – '+periods[a.start+a.len]+'</time><div><b>'+esc(name)+'</b><small>'+kind+' · '+esc(a.source.page)+'</small></div></div>'})
  grid+='<div class="event studentMeeting" role="button" tabindex="0" data-meeting="'+i+'" title="'+esc(name+' · '+kind+' · '+a.source.page)+'" style="'+color+';grid-row:'+(a.day+2)+';grid-column:'+(a.start+2)+' / span '+a.len+'"><b>'+esc(name)+'</b><span>'+kind+'</span><strong>'+esc(a.source.page)+'</strong></div>'
 }
 buckets[repeat?0:why==='Passed'?14:kind==='Elective'?11:kind==='Specialization'?12:t||13].push('<label class=course data-course="'+i+'" data-reason="'+esc(why)+'" style="'+color+'"><input type=checkbox '+(on?'checked':'')+(why||s.stage==='Finalized'||s.pins?.[i]?' disabled':'')+' onchange="toggle('+i+')"><span class=stripe></span><div><b>'+name+'</b><small>'+code+' · '+ch+' CH'+(t?' · Term '+t:'')+'</small>'+(notes[code]&&why!=='Passed'?'<small style="color:#975011">'+notes[code]+'</small>':'')+(why&&why!=='Passed'?'<small style="color:#975011">'+why+'</small>':'')+'</div><span class="end muted">'+(on?(assigned[i].split?'Lec '+assigned[i].lec.label+'<br>'+assigned[i].practical.times.filter(t=>!t.endsWith('L')).map(t=>t.endsWith('T')?'Sec':'Lab').filter((x,j,v)=>v.indexOf(x)===j).join('/')+' '+assigned[i].practical.label:group(i)):opts(i).length&&why!=='Passed'?opts(i).length+(opts(i).length===1?' option':' options'):'')+'</span></label>')
@@ -249,7 +249,9 @@ function toggle(i){
  if(!editable())return
  if(s.pins?.[i])return alert("Unlock this course in Preferences & locks first.")
  const next=s.plan.includes(i)?s.plan.filter(j=>j!==i):addBundle(i,s.plan).next
+ if(next&&next.length>s.plan.length&&sum(next)>cap28(s)){render();return alert('Above recovery ceiling. Review Planning modes first.')}
  if(!next||missingCoreq(s,next)){render();return alert('Keep required corequisites together.')}
+ s.excluded=[...new Set([...(s.excluded||[]),codes[i]])].filter(k=>!next.includes(codes.indexOf(k)))
  const old=app.querySelector?.('.list27')
  const state=old&&[old.scrollTop,app.querySelector('.filters27 input').value,app.querySelector('.filters27 select').value,[...old.querySelectorAll('details')].map(el=>el.open)]
  delete s.variant;s.plan=next;render()
@@ -263,18 +265,23 @@ function toggle(i){
 }
 function modal(title,body){dlg.innerHTML='<div class="row between"><h2>'+title+'</h2><button class=plain aria-label=Close onclick="dlg.close()">'+icon(7)+'</button></div>'+body;if(!dlg.open)dlg.showModal()}
 function students(){
- modal('Students · '+data.length,'<div class=batch><div class=row><button class=primary onclick="entry()">＋ Add student</button><button onclick="entry();pdfInput.click()">Upload PDF</button><button onclick="batchHome()">Batch plans</button></div><div class=fields><label>Find student<input id=studentQuery type=search placeholder="Name, ID or group"></label><label>Warnings<select id=warningFilter><option value="">All students</option><option value="warn">One or more warnings</option><option value="clear">Zero warnings</option><option value="missing">Review CGPAs</option></select></label></div><div id=roster></div></div>')
+ modal('Students · '+data.length,'<div class=batch><div class=row><button class=primary onclick="entry()">＋ Add student</button><button onclick="entry();pdfInput.click()">Upload PDF</button><button onclick="batchHome()">Batch plans</button></div><div class=fields><label>Find student<input id=studentQuery type=search placeholder="Name, ID or group"></label><label>Level<select id=rosterLevel>'+levels28(rosterLevel28)+'</select></label><label>Warnings<select id=warningFilter><option value="">All students</option><option value="warn">One or more warnings</option><option value="clear">Zero warnings</option><option value="missing">Review CGPAs</option></select></label></div><small id=rosterTotal role=status></small><div id=roster></div></div>')
  function refreshRoster(){
   const q=studentQuery.value.trim().toLowerCase(),f=warningFilter.value
+  rosterLevel28=rosterLevel.value;const ids=[]
   roster.innerHTML=data.map((a,i)=>{
    const n=warningCount(a)
+   if(rosterLevel28&&+a.level!==+rosterLevel28)return ''
    if(![a.name,a.id,a.d,a.home,a.retake].join(' ').toLowerCase().includes(q)||f&&f!==(n===''?'missing':n?'warn':'clear'))return ''
-   return person(a,'choose('+i+')').replace(icon(4),'<span class="tag '+(n>0?'warn':'')+'">'+warningLabel(a)+'</span>')
+   ids.push(a.id)
+   return person(a,'openRoster28('+i+')').replace(icon(4),'<span class="tag '+(n>0?'warn':'')+'">'+warningLabel(a)+'</span>')
   }).join('')||'<p>No matching students</p>'
+  rosterTotal.textContent=ids.length+' of '+data.length+' students'
+  rosterIDs28=ids
  }
- studentQuery.oninput=warningFilter.onchange=refreshRoster;refreshRoster();dlg.scrollTop=0
+ studentQuery.oninput=rosterLevel.onchange=warningFilter.onchange=refreshRoster;refreshRoster();dlg.scrollTop=0
 }
-function choose(i){studentPage='courses';s=data[i];dlg.close();render()}
+function choose(i){studentPage='courses';s=data[i];remember28();dlg.close();render()}
 function edit(){if(!editable())return;entry(s,true)}
 
 function homeSelect(value='',d=''){return '<option value="">No preference</option>'+homePages.filter(k=>!d||k.startsWith('Freshmen')||k.includes(d)).map(k=>'<option '+(k===value?'selected':'')+'>'+esc(k)+'</option>').join('')}
@@ -306,7 +313,7 @@ if(other.some(k=>!/^\w{3,12}$/.test(k)||codes.some(c=>c.toUpperCase()===k))){err
 let b={...(editing?a:{}),modified:Date.now(),stage:"",advisorNote:a.advisorNote,ruleVersion:settings.revision||"",versions:a.versions,preferences:a.preferences,attempts:a.attempts||{},history:a.history||[],scheduleID:activeID,termPlans:editing?s.termPlans:undefined,id,name,ta:v('ta'),home:v('home'),retake:v('retake'),d:v('d'),hours:+v('hours'),level:+v('level'),g:+v('g'),f:[...codes.filter(k=>v(k)==='Failed'),...new Set(other)],pass:codes.filter(k=>v(k)==='Passed'),request:0}
 if(editing){
  b.request=a.request
- if(a.d!==b.d){b.pins={};b.variant=null;b.plan=[];b.permissions=[];b.overload=null}
+ if(a.d!==b.d){b.excluded=[];b.pins={};b.variant=null;b.plan=[];b.permissions=[];b.overload=null}
  if(a.d===b.d)Object.assign(b,{plan:a.plan,pins:a.pins,variant:a.variant})
  if(a.id!==id)priorPlans.set(JSON.stringify([activeID,id]),snapshot(a))
 }
@@ -326,7 +333,7 @@ if(original){
  pendingPDF.delete(b)
 }
 if(editing)data[data.indexOf(s)]=b;else data.unshift(b)
-s=b;dlg.close();render()}
+s=b;remember28();dlg.close();render()}
 }
 function removeStudent(){confirmRemoval([s],false)}
 function creditPicker(){

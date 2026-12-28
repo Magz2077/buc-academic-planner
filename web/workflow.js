@@ -6,15 +6,15 @@ function editable(a=s){
  return false
 }
 function snapshot(a){
- const {mode="balanced",avoidGroups=[],recoveryLoad,plan=[],pins={},home='',retake='',request=0,variant=null,preferences=null}=a
- return JSON.stringify({mode,avoidGroups,recoveryLoad,plan,pins,home,retake,request,variant,preferences})
+ const {mode="balanced",avoidGroups=[],excluded=[],recoveryLoad=null,plan=[],pins={},home='',retake='',request=0,variant=null,preferences=null}=a
+ return JSON.stringify({mode,avoidGroups,excluded,recoveryLoad,plan,pins,home,retake,request,variant,preferences})
 }
 function trackPlans(){
  for(const a of data){
   const key=JSON.stringify([activeID,a.id]),now=snapshot(a),previous=priorPlans.get(key)
   if(previous&&previous!==now){
    a.versions=[{when:Date.now(),state:JSON.parse(previous)},...(a.versions||[])].slice(0,15)
-   a.stage='';a.modified=Date.now();if(a.overload?.key!==approvalKey(a))delete a.overload
+   a.stage='';a.modified=Date.now();if(!approvalStillApplies28(a))delete a.overload
   }
   priorPlans.set(key,now)
   if(!a.plan?.length){a.meetings=[];a.lms=[];delete a.tracked;continue}
@@ -61,7 +61,7 @@ function restorePlan(j){
  if(!editable())return
  const v=structuredClone(s.versions[j].state)
  if(v.plan.length&&validatePlan({...s,...v}))return alert('This plan no longer meets the academic or schedule rules.')
- Object.assign(s,v,{stage:''});dlg.close();render()
+ Object.assign(s,{excluded:[],recoveryLoad:null},v,{stage:''});dlg.close();render()
 }
 function preferencesView(){
  const p=s.preferences||{}

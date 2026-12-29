@@ -208,6 +208,36 @@ vm.runInContext(`
 settings={};loadCurriculum()
 const transcript24=courses.filter(first).map(c=>c[0])
 const demo24=(d,g,f=[])=>({id:'sample',name:'Sample',level:2,g,d,hours:36,pass:transcript24.filter(k=>!f.includes(k)),f,plan:[],pins:{},home:'1 '+d+' B1'})
+const early291=demo24('EEC',2.4),pair291=['HUM111','HUMx14'].map(k=>codes.indexOf(k))
+asStudent(early291,()=>{
+ assert.equal(termNow(s),3)
+ for(const i of pair291){
+  assert(earlyOption(i))
+  assert.equal(reason(i,s.plan),'')
+  s.plan.push(i)
+ }
+ assert.equal(sum(s.plan),2)
+ assert.equal(validatePlan(s),'')
+ const assignments=solve(s.plan)
+ for(const i of pair291){
+  assert(assignments[i].online)
+  assert.equal(assignments[i].mask,0n)
+  assert(!groupReport(s,assignments).rows.some(x=>x.i===i))
+ }
+ assert(!earlyOption(pair291[0],{...s,pass:[...s.pass,'HUM111']}))
+ const advanced=settings.advanced
+ settings.advanced={...advanced,HUM111:{co:['BAS011']},HUMx14:{level:3}}
+ assert(pair291.every(i=>!earlyOption(i)))
+ settings.advanced=advanced
+ const options=choices.EEC[pair291[0]]
+ choices.EEC[pair291[0]]=[]
+ assert(!earlyOption(pair291[0]))
+ assert.match(reason(pair291[0],[]),/No verified section/)
+ choices.EEC[pair291[0]]=options
+ const dependent=available().find(i=>termOf(i)>3&&courses[i][2]&&s.pass.includes(courses[i][2]))
+ assert(dependent!==undefined)
+ assert.match(academicIssue(dependent,[]),/Available from term/)
+})
 const a24=demo24('EEC',3),b24=demo24('EEC',2.39,['BAS011']),c24=demo24('CES',2.4)
 for(const student of [a24,b24,c24]){
  assert.equal(stageOf(student),'Not planned')
@@ -216,6 +246,9 @@ for(const student of [a24,b24,c24]){
  assert.equal(validatePlan(student),'')
 }
 assert.equal(sum(b24.plan),14)
+assert(!b24.plan.some(i=>earlyOption(i,b24)))
+assert.match(asStudent(b24,()=>reason(pair291[0],s.plan)),/Credit limit exceeded/)
+console.log('Early courses verified for 1 EEC, with LMS, availability, dependency and credit checks')
 assert(b24.plan.includes(codes.indexOf('BAS011')))
 assert.equal(sum(c24.plan),17)
 assert(c24.plan.includes(codes.indexOf('ELC164')))

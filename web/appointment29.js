@@ -113,7 +113,8 @@ function appointment29(reset=false){
  function draw(){
   const a=active(),selected=a.plan,core=core29(a),failed=a.f.map(k=>codes.indexOf(k))
   const prior=asStudent(a,()=>available().filter(i=>termOf(i)>0&&termOf(i)<termNow(a)&&!isRetake(a,i)&&!passedSet(a).has(codes[i])).sort(priority))
-  const rest=selected.filter(i=>!core.includes(i)&&!failed.includes(i)&&!prior.includes(i))
+  const early=asStudent(a,()=>available().filter(i=>earlyOption(i,a)).sort(priority))
+  const rest=selected.filter(i=>!early.includes(i)&&!core.includes(i)&&!failed.includes(i)&&!prior.includes(i))
   const seen=new Set([...failed,...core,...prior,...rest])
   const more=asStudent(a,()=>available().filter(i=>!seen.has(i)&&!passedSet(a).has(codes[i])&&termOf(i)<=termNow(a)&&choices[a.d][i].length).sort(priority))
   const held=a.held29||[]
@@ -122,13 +123,13 @@ function appointment29(reset=false){
    const on=selected.includes(i),pin=a.pins?.[i],bad=on?'':asStudent(a,()=>reason(i,selected))||(sum(selected)+courses[i][7]>cap28(a)?'Workload ceiling':a.excluded?.includes(codes[i])?'Excluded by advisor':'Fits')
    const button=pin?'Locked':on?'Remove':bad==='Fits'?'Add':'Find options'
    const keep=on&&!pin?'<label class=keep29><input type=checkbox data-keep="'+i+'" '+(held.includes(i)?'checked':'')+'> Keep course</label>':''
-   return '<div class="course29 '+(on?'on29':'')+'"><div><b>'+esc(courses[i][1])+'</b><small>'+esc(codes[i]+' · '+courses[i][7]+' CH · '+(on?'Selected':bad))+'</small>'+keep+'</div><button data-item="'+i+'" '+(pin||held.includes(i)?'disabled':'')+'>'+button+'</button></div>'
+   return '<div class="course29 '+(on?'on29':'')+'"><div><b>'+esc(courses[i][1])+'</b><small>'+esc(codes[i]+(early.includes(i)?' · Term '+termFor(i,a.d)+(courses[i][10]==='Online'?' · LMS':''):'')+' · '+courses[i][7]+' CH · '+(on?'Selected':bad))+'</small>'+keep+'</div><button data-item="'+i+'" '+(pin||held.includes(i)?'disabled':'')+'>'+button+'</button></div>'
   }
   const group=(heading,items,open=true)=>items.length?'<details '+(open?'open':'')+'><summary>'+heading+' · '+items.filter(i=>selected.includes(i)).length+' / '+items.length+'</summary>'+items.map((i,n)=>line(i,a.f[n])).join('')+'</details>':''
   const nav=labels.map((t,i)=>'<button data-slot="'+i+'" aria-pressed="'+(i===v.slot)+'">'+t+' · '+sum(v.slots[i].plan)+' CH</button>').join('')
   const missing=a.f.filter(k=>!selected.includes(codes.indexOf(k)))
   const alerts=missing.length?'<p class=notice>Retakes left out · '+esc(missing.join(', '))+'</p>':''
-  const html='<div class="row nav29">'+nav+'<button id=side29>Compare</button><button id=reset29>Reset options</button></div><div class=columns29><section class=left29><button id=build29>Refill around kept courses</button>'+group('Retakes',failed)+group('Current term core',core)+group('Earlier core courses',prior)+group('Other selected',rest)+group('Other courses',more,false)+'</section><section class=right29><button id=weeks29>Same courses · Other times</button>'+alerts+changes29(person,a)+warnings29(a)+week29(a)+'</section></div><div class="row foot29"><small>Only Apply to draft changes the saved plan. Options stay in this tab.</small><button id=undo29 '+(!v.undo[v.slot].length?'disabled':'')+'>Undo trial</button><button class=primary id=apply29 '+(!selected.length?'disabled':'')+'>Apply to draft</button></div>'
+  const html='<div class="row nav29">'+nav+'<button id=side29>Compare</button><button id=reset29>Reset options</button></div><div class=columns29><section class=left29><button id=build29>Refill around kept courses</button>'+group('Retakes',failed)+group('Current term core',core)+group('Earlier core courses',prior)+group('Future courses available early',early)+group('Other selected',rest)+group('Other courses',more,false)+'</section><section class=right29><button id=weeks29>Same courses · Other times</button>'+alerts+changes29(person,a)+warnings29(a)+week29(a)+'</section></div><div class="row foot29"><small>Only Apply to draft changes the saved plan. Options stay in this tab.</small><button id=undo29 '+(!v.undo[v.slot].length?'disabled':'')+'>Undo trial</button><button class=primary id=apply29 '+(!selected.length?'disabled':'')+'>Apply to draft</button></div>'
   if(!dlg.open||!panel())modal('Plan together · '+esc(person.name)+' · '+cap28(a)+' CH limit','<div id=visit29></div>')
   panel().innerHTML=html
   const root=panel()

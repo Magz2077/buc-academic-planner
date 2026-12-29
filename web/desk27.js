@@ -144,13 +144,13 @@ function mountDesk27(left,right){
  const wasOpen=panels.map(x=>x.open)
  list.append(...panels)
  left.querySelector('.panel').after(list)
- list.insertAdjacentHTML('beforebegin','<div class="filters27"><input type=search aria-label="Find course" placeholder="Name or code"><select aria-label="Course filter"><option value="">All courses</option><option value=on>Selected</option><option value=fit>Fits now</option><option value=failed>Retakes</option><option value=elective>Electives</option></select></div>')
+ list.insertAdjacentHTML('beforebegin','<div class="filters27"><input type=search aria-label="Find course" placeholder="Name or code"><select aria-label="Course filter"><option value="">All courses</option><option value=on>Selected</option><option value=fit>Fits now</option><option value=early>Future courses available early</option><option value=failed>Retakes</option><option value=elective>Electives</option></select></div>')
  const input=left.querySelector('input[type=search]'),pick=left.querySelector('select')
  const filter=()=>{
   const q=input.value.trim().toLowerCase(),k=pick.value
   for(const el of list.querySelectorAll('[data-course]')){
    const i=+el.dataset.course,on=s.plan.includes(i)
-   el.hidden=!(codes[i]+' '+courses[i][1]).toLowerCase().includes(q)||!!k&&!({on,fit:!on&&!el.dataset.reason,failed:isRetake(s,i),elective:!!poolFor(s.d,codes[i])})[k]
+   el.hidden=!(codes[i]+' '+courses[i][1]).toLowerCase().includes(q)||!!k&&!({on,early:k==="early"&&earlyOption(i),fit:!on&&!el.dataset.reason,failed:isRetake(s,i),elective:!!poolFor(s.d,codes[i])})[k]
   }
   panels.forEach((x,n)=>{
    x.hidden=!!(q||k)&&!x.querySelector('[data-course]:not([hidden])')

@@ -31,6 +31,13 @@ function poolFor(d,k){
  return electivePool(k)
 }
 function slotPool(d,k){return k.length===2?slotCategory(d,k):''}
+function independentCourse(k){
+ const r=extended(k)
+ return !isProject(k)&&!requiredCodes(k).length&&!r.any?.length&&!r.co?.length
+}
+function earlyOption(i,a=s){
+ return termFor(i,a.d)>termNow(a)&&!isRetake(a,i)&&choices[a.d][i].length>0&&!academicIssue(i,a.plan,a)
+}
 function academicIssue(i,p,a=s){
  const c=courses[i],k=c[0],d=a.d,term=termFor(i,d),now=termNow(a)
  if(passedSet(a).has(k))return 'Passed'
@@ -41,7 +48,7 @@ function academicIssue(i,p,a=s){
  if(item?.terms&&!item.terms.includes(now))return 'Eligible terms · '+item.terms.join(', ')
  const why=ruleProblem(k,a);if(why)return why
  if(isProject(k)&&+a.hours<requiredProjectHours(d))return 'Project requires '+requiredProjectHours(d)+' passed CH'
- if(term>now)return 'Available from term '+term
+ if(term>now&&!independentCourse(k))return 'Available from term '+term
  if(!term){
   const pool=poolFor(d,k)
   if(!pool)return 'Outside current course map'

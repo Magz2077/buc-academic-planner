@@ -115,7 +115,8 @@ function search25(){
  const mode=s.mode||'balanced',cap=Math.min(s.searchCap28??Infinity,mode==='recovery'?Math.min(limit(),s.recoveryLoad||policy.low):limit())
  let fixed=[]
  for(const i of s.plan||[])if((s.pins?.[i]||s.keep29?.includes(i))&&!fixed.includes(i)){const r=addBundle(i,fixed);if(r.why||sum(r.next)>cap)return [];fixed=r.next}
- const list=available().filter(i=>!s.excluded?.includes(codes[i])&&!fixed.includes(i)&&opts(i).length&&!academicIssue(i,fixed)).sort(priority)
+ // Taking a later course early is an advisor choice. Keep explicit locks and retakes.
+ const list=available().filter(i=>(termOf(i)<=termNow(s)||isRetake(s,i))&&!s.excluded?.includes(codes[i])&&!fixed.includes(i)&&opts(i).length&&!academicIssue(i,fixed)).sort(priority)
  const scores=new Map(list.map(i=>[i,unlockCount(codes[i])*100+Math.max(0,20-(termOf(i)||99))]))
  let visits=0,leaders=[],rank=null
  const seen=new Set(),max=mode==='maximum'?40000:12000
